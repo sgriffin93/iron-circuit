@@ -1,0 +1,185 @@
+{
+  "input": "/workspace/assets/props/venue-pack/raw-sheet.png",
+  "rows": 2,
+  "cols": 2,
+  "threshold": 100,
+  "edge_threshold": 150,
+  "component_mode": "largest",
+  "component_padding": 8,
+  "min_component_area": 100,
+  "edge_touch_margin": 0,
+  "accepted": [
+    {
+      "index": 0,
+      "label": "chairs",
+      "grid": [
+        0,
+        0
+      ],
+      "source_box": [
+        0,
+        0,
+        704,
+        704
+      ],
+      "component_mode": "largest",
+      "component_count": 1,
+      "selected_component_area": 123730,
+      "selected_component_bbox": [
+        172,
+        80,
+        508,
+        599
+      ],
+      "crop_bbox": [
+        172,
+        80,
+        508,
+        599
+      ],
+      "padded_crop_bbox": [
+        164,
+        72,
+        516,
+        607
+      ],
+      "edge_touch": false,
+      "output_size": [
+        352,
+        535
+      ],
+      "status": "accepted",
+      "image": "/workspace/assets/props/venue-pack/chairs/prop.png"
+    },
+    {
+      "index": 1,
+      "label": "tv",
+      "grid": [
+        0,
+        1
+      ],
+      "source_box": [
+        704,
+        0,
+        1408,
+        704
+      ],
+      "component_mode": "largest",
+      "component_count": 1,
+      "selected_component_area": 148962,
+      "selected_component_bbox": [
+        128,
+        88,
+        525,
+        602
+      ],
+      "crop_bbox": [
+        128,
+        88,
+        525,
+        602
+      ],
+      "padded_crop_bbox": [
+        120,
+        80,
+        533,
+        610
+      ],
+      "edge_touch": false,
+      "output_size": [
+        413,
+        530
+      ],
+      "status": "accepted",
+      "image": "/workspace/assets/props/venue-pack/tv/prop.png"
+    },
+    {
+      "index": 2,
+      "label": "cooler",
+      "grid": [
+        1,
+        0
+      ],
+      "source_box": [
+        0,
+        704,
+        704,
+        1408
+      ],
+      "component_mode": "largest",
+      "component_count": 1,
+      "selected_component_area": 167108,
+      "selected_component_bbox": [
+        108,
+        120,
+        608,
+        524
+      ],
+      "crop_bbox": [
+        108,
+        120,
+        608,
+        524
+      ],
+      "padded_crop_bbox": [
+        100,
+        112,
+        616,
+        532
+      ],
+      "edge_touch": false,
+      "output_size": [
+        516,
+        420
+      ],
+      "status": "accepted",
+      "image": "/workspace/assets/props/venue-pack/cooler/prop.png"
+    },
+    {
+      "index": 3,
+      "label": "curtain",
+      "grid": [
+        1,
+        1
+      ],
+      "source_box": [
+        704,
+        704,
+        1408,
+        1408
+      ],
+      "component_mode": "largest",
+      "component_count": 1,
+      "selected_component_area": 249963,
+      "selected_component_bbox": [
+        81,
+        0,
+        573,
+        592
+      ],
+      "crop_bbox": [
+        81,
+        0,
+        573,
+        592
+      ],
+      "padded_crop_bbox": [
+        73,
+        0,
+        581,
+        600
+      ],
+      "edge_touch": true,
+      "output_size": [
+        508,
+        600
+      ],
+      "status": "accepted",
+      "image": "/workspace/assets/props/venue-pack/curtain/prop.png"
+    }
+  ],
+  "rejected": [],
+  "edge_touch_props": [
+    "curtain"
+  ]
+}

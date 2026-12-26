@@ -1,0 +1,183 @@
+{
+  "input": "/workspace/assets/props/gym-pack/raw-sheet.png",
+  "rows": 2,
+  "cols": 2,
+  "threshold": 100,
+  "edge_threshold": 150,
+  "component_mode": "largest",
+  "component_padding": 8,
+  "min_component_area": 100,
+  "edge_touch_margin": 0,
+  "accepted": [
+    {
+      "index": 0,
+      "label": "water",
+      "grid": [
+        0,
+        0
+      ],
+      "source_box": [
+        0,
+        0,
+        704,
+        704
+      ],
+      "component_mode": "largest",
+      "component_count": 1,
+      "selected_component_area": 99742,
+      "selected_component_bbox": [
+        180,
+        85,
+        493,
+        625
+      ],
+      "crop_bbox": [
+        180,
+        85,
+        493,
+        625
+      ],
+      "padded_crop_bbox": [
+        172,
+        77,
+        501,
+        633
+      ],
+      "edge_touch": false,
+      "output_size": [
+        329,
+        556
+      ],
+      "status": "accepted",
+      "image": "/workspace/assets/props/gym-pack/water/prop.png"
+    },
+    {
+      "index": 1,
+      "label": "duffel",
+      "grid": [
+        0,
+        1
+      ],
+      "source_box": [
+        704,
+        0,
+        1408,
+        704
+      ],
+      "component_mode": "largest",
+      "component_count": 1,
+      "selected_component_area": 138104,
+      "selected_component_bbox": [
+        76,
+        176,
+        588,
+        590
+      ],
+      "crop_bbox": [
+        76,
+        176,
+        588,
+        590
+      ],
+      "padded_crop_bbox": [
+        68,
+        168,
+        596,
+        598
+      ],
+      "edge_touch": false,
+      "output_size": [
+        528,
+        430
+      ],
+      "status": "accepted",
+      "image": "/workspace/assets/props/gym-pack/duffel/prop.png"
+    },
+    {
+      "index": 2,
+      "label": "medball",
+      "grid": [
+        1,
+        0
+      ],
+      "source_box": [
+        0,
+        704,
+        704,
+        1408
+      ],
+      "component_mode": "largest",
+      "component_count": 1,
+      "selected_component_area": 86663,
+      "selected_component_bbox": [
+        173,
+        152,
+        503,
+        484
+      ],
+      "crop_bbox": [
+        173,
+        152,
+        503,
+        484
+      ],
+      "padded_crop_bbox": [
+        165,
+        144,
+        511,
+        492
+      ],
+      "edge_touch": false,
+      "output_size": [
+        346,
+        348
+      ],
+      "status": "accepted",
+      "image": "/workspace/assets/props/gym-pack/medball/prop.png"
+    },
+    {
+      "index": 3,
+      "label": "boombox",
+      "grid": [
+        1,
+        1
+      ],
+      "source_box": [
+        704,
+        704,
+        1408,
+        1408
+      ],
+      "component_mode": "largest",
+      "component_count": 1,
+      "selected_component_area": 165196,
+      "selected_component_bbox": [
+        70,
+        133,
+        575,
+        489
+      ],
+      "crop_bbox": [
+        70,
+        133,
+        575,
+        489
+      ],
+      "padded_crop_bbox": [
+        62,
+        125,
+        583,
+        497
+      ],
+      "edge_touch": false,
+      "output_size": [
+        521,
+        372
+      ],
+      "status": "accepted",
+      "image": "/workspace/assets/props/gym-pack/boombox/prop.png"
+    }
+  ],
+  "rejected": [],
+  "edge_touch_props": []
+}

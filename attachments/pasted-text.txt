@@ -1,0 +1,19 @@
+TARGET FILES: src/lib/game/types.ts, src/lib/game/product.ts, src/lib/game/superstar.ts
+
+Keep the terse, insider prose style of IRON CIRCUIT. Do not use corporate AI language. Implement three structural upgrades to Superstar mode:
+
+1. WIRE UP THE NO-JOB PERK (src/lib/game/product.ts):
+In `starDate`, when calculating the requested finish, check if `star.paper.perks` includes `'no-job'`. If present:
+- On house shows or standard TV, never set the ask to `job` unless the owner directly overwrote the pencil. Convert `job` asks to `draw` (40%) or `win` (60%).
+- If the owner overwrites the pencil to force a job despite the perk, note on the card: "The owner overrode your clause."
+
+2. CONTRACT RENEWAL OFFERS (src/lib/game/superstar.ts):
+In `starMorning`, when `monthsRemaining` ticks down to 1 on a `written` or `ironclad` contract, and `trust >= 42`, automatically generate an incoming renewal offer in `star.calls` from the current company (`kind` matching current paper, salary scaled to current `popularity`, 5 days to sign). Only release the player to `frontier` at `monthsRemaining === 0` if they did not sign an extension.
+
+3. MULTI-WEEK STORYLINE / FEUD CONTAINER (src/lib/game/types.ts & src/lib/game/product.ts):
+Add an optional `feud?: { opponentId: string; heat: number; week: number; totalWeeks: number; phase: 'spark' | 'build' | 'go-home' | 'blowoff'; history: string[] }` to `StarFile`.
+- Triggering a Feud: When a player pitches an opponent and gets a "yes", OR after a match/promo with `quality >= 72` or a stolen finish on TV, lock in a 4-week `feud` with that opponent (`heat` starts at 60).
+- Booking with a Feud (`starDate`): When `star.feud` is active, instead of rolling random opponents every night:
+  * Week 1 (Spark) & Week 2 (Build): 50% chance of a Promo segment targeting the rival, 50% chance of a match against a lower-card foil with a post-match run-in note from the rival.
+  * Week 3 (Go-Home): Assigned promo confrontation with the rival.
+  * Week 4 (Blowoff): Assigned match against the rival with +4 minutes added to the window and `feud.heat` applied as a bonus to match quality and payday. Clear `star.feud` after the blowoff.

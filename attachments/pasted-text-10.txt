@@ -1,0 +1,41 @@
+TARGET FILES: src/lib/game/types.ts, src/lib/game/star-call.ts
+
+The match engine in `src/lib/game/star-call.ts` feels too stiff because 1 click advances 1 hardcoded act (`shine`, `cutoff`, `heat`, `hope`, `false finish`) and ends the match in 4-5 clicks. Replace that linear checklist with a dynamic, beat-by-beat Pro Wrestling Flow Engine that simulates working on top, selling underneath, chaining move setups, and live pinfall counts. Keep all existing `trust`, `boys`, `wind`, `Freedom`, and post-match `finishStarMatch` hooks intact.
+
+1. MINUTE CLOCK, CONTROL STATE & RING POSITION (`LiveCall` in `src/lib/game/types.ts`):
+Track the live state of the ring on `LiveCall`:
+- `elapsedMinutes: number` vs `bookedMinutes: number` (each spot played advances clock by 1 to 2.5 minutes; entering the final 3 minutes triggers `"GOING HOME — CLOSING STRETCH!"`).
+- `control: 'you' | 'opponent' | 'fifty-fifty'` (Who is currently calling/working on top).
+- `position: 'center' | 'corner' | 'ropes' | 'apron' | 'floor' | 'top-rope'` (Where the action is happening).
+- `opponentState: 'fresh' | 'standing' | 'grounded' | 'cornered' | 'dazed'` (Unlocks positional and finisher cards).
+- `fire: number` (0 to 100 — your "Babyface Fire / Adrenaline" meter, built by selling and taking bumps underneath, spent to trigger a hot Comeback or kick out at 2.99).
+- `comboChain: string[]` (Tracks consecutive connected moves in the current sequence, e.g., `["Irish Whip", "Corner Splash", "Bulldog"]` — a 3-move combo grants a +8 Crowd Voltage burst!).
+- `pinAttempt?: { by: 'you' | 'opponent'; moveUsed: string; danger: number; count: 0 | 1 | 2 | 3 }` (Active cover/submission sub-state).
+
+2. DUAL-MODE DECK: "WORKING ON TOP" vs. "SELLING UNDERNEATH" (`src/lib/game/star-call.ts`):
+Instead of dealing generic act buttons, deal 4 cards based on `control` and `position`:
+- WHEN `control === 'you'` (YOU ARE WORKING ON TOP):
+  Deal 4 Offense/Psychology cards that interact with `position` and `opponentState`:
+  * Setup Cards: e.g., `"Snapmare to the Mat"` (sets `opponentState = 'grounded'`), `"Whip into the Turnbuckles"` (sets `position = 'corner'`), `"Clubbing Forearms on the Apron"` (sets `position = 'apron'`).
+  * Payoff / Combo Cards: Highlight in GOLD when `position` or `opponentState` matches! (e.g., if `Grounded` -> `"Figure-Four / Work the Target Limb (+2 Limb Stacks)"`; if `Cornered` -> `"Avalanche Superplex"`; if `Dazed` -> your custom `signature` or `finisher`!).
+  * Transition / Give-Up Card: Always include 1 card to `"Feed Opponent a Cutoff / Let Them Get Heat"` (+4 `trust`, shifts `control = 'opponent'`, recovers +8 `wind`). Real wrestlers have to give up control so the match breathes!
+- WHEN `control === 'opponent'` (YOU ARE SELLING UNDERNEATH):
+  The opponent executes an attack against you (logged at the top of the beat). Your 4 cards are **Selling, Bump & Hope Reactions**:
+  * `"Take a Big Flat-Back Bump"` (Costs -5 `condition`, adds +10 Crowd Voltage, +25 `fire`, +2 `trust` for making your opponent look like a killer).
+  * `"Sell the Target [Limb] Screaming"` (Adds +1 `limbStacks`, +8 Crowd Voltage, recovers +6 `wind` while selling on the mat, +20 `fire`).
+  * `"Hope Spot / Flash Counter"` (Checks `technical` or `aerial`; teases a comeback for +6 Voltage, or reverses `control = 'you'` if `fire >= 60`).
+  * `"FIRE UP! (Trigger the Comeback)"` (Unlocked when `fire >= 80`: You hulking/firing up! Shifts `control = 'you'`, sets `opponentState = 'dazed'`, adds +15 Crowd Voltage, and makes your next 2 offense cards cost 0 `wind`!).
+  * `"No-Sell & Stiff Counter (Go Into Business)"` (Steals `control = 'you'` immediately without selling, tanks match psychology by -6, adds +8 `boys` heat).
+
+3. THE 50/50 STRIKE EXCHANGE ("BOO / YAY" TRADE):
+When `control === 'fifty-fifty'` (at the opening lock-up or during the closing stretch), deal high-tempo trade cards: `"Trade Forearms in the Center"`, `"Chain Wrestling Sequence"`, `"Duck the Line & Hit the Ropes"`, or `"Cheap Thumb to the Eye"`.
+
+4. LIVE PINFALL, FALSE FINISH &FINISH MECHANICS:
+Add a persistent `"Hook the Leg (Cover)"` / `"Lock In Submission"` action whenever `opponentState === 'grounded'` or `'dazed'`, and have the opponent cover you after big heat/false-finish moves:
+- When a Cover occurs, open the `pinAttempt` state instead of instantly ending the match:
+  * If YOU are pinned before the finish: You must choose how to survive the count:
+    - `"Kick Out at 1! (Fighting Spirit)"` (Costs 40 `fire` and 10 `wind`; huge pop in `strong`/`workrate` towns).
+    - `"2.99 Shoulder Up! (False Finish Drama)"` (Requires `elapsedMinutes >= bookedMinutes * 0.6`; explodes Crowd Voltage by +18!).
+    - `"Drape Foot on the Bottom Rope"` (Costs 0 `wind`, resets `position = 'ropes'`, big heel heat).
+    - `"Stay Down (Do the Job)"` (Takes the 3-count and finishes the match).
+  * If YOU cover the opponent: If it's before the closing stretch or you are booked to lose (`ask === 'job'`), the opponent kicks out at 2 or 2.99 (boosting Crowd Voltage for a great near-fall) UNLESS you select `"Hook the Tights / Shoot Pin (Steal the Finish)"` during the closing stretch!

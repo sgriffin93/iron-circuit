@@ -1,0 +1,34 @@
+TARGET FILES: src/lib/game/star-call.ts, src/lib/game/superstar.ts, src/lib/game/product.ts, src/components/game/superstar-screens.tsx
+
+Overhaul all text across Superstar mode into authentic, gritty pro wrestling ("carny" / locker-room) vernacular and replace the plain match log with a dynamic 2-Man Commentary Booth + Live Crowd Chant engine.
+
+1. DYNAMIC 2-MAN BROADCAST BOOTH (`src/lib/game/star-call.ts`):
+Every time a spot card is played, a botch happens, or an act transitions, generate a structured `BoothCall` object containing:
+- `actionLine`: Gritty third-person ring action (e.g., "You snap the knee across the middle rope and lean all your weight into the tendon.").
+- `playByPlay`: The lead announcer calling the hold, the story, and the stakes.
+- `colorComment`: The heel/veteran analyst reacting to the work, making excuses for heels, calling out blown spots ("Didn't get all of it!"), or putting over limb psychology.
+- `crowdChant`: Dynamic chant string driven by `voltage`, `product`, and match events:
+  * High Voltage (80+): `"THIS IS AWESOME! *clap-clap-clapclapclap*"` | `"FIGHT FOREVER!"` | `"[Standing ovation in the building]"`
+  * Botch: `"YOU F'D UP! YOU F'D UP!"` | `"[Awkward hush over the arena]"`
+  * Overused Rest Hold in Lucha/Viral town: `"BORING! BORING!"`
+  * Blood / Hardcore: `"EC-DUB!"` | `"YOU SICK F***!"`
+- PROMOTION-SPECIFIC BOOTH VOICES:
+  * `wwa` / `aaw` (TV/Spectacle): Slick broadcast play-by-play paired with a loudmouth heel color commentator.
+  * `jsw` / `ccw` / `nexus` (Workrate/Sports): Treated like a legitimate combat sport—focus on fighting spirit, tournament points, limb damage, and stamina.
+  * `frontier` / `steel` / `pacific` / `saloon` (Indies): Raw ringside microphone picking up cornermen shouting, chairs scraping, and rowdy fans heckling from the front row.
+  * `school` (Gym Spar): No broadcast booth; instead, `Doc Crowe` or the head trainer barks live ringside corrections ("Tuck your chin!", "Feed left, kid, always feed left!", "Quit looking at the mat!").
+
+2. FULL INSIDER VERNACULAR OVERHAUL ACROSS THE DESK (`superstar.ts`, `product.ts`, `superstar-screens.tsx`):
+Scrub any sterile or generic RPG wording from buttons, tabs, notes, and debriefs. Enforce authentic wrestling terminology everywhere:
+- UI & Status Labels:
+  * `Popularity` -> `Overness / Draw`
+  * `Condition` -> `Bump Card / Body`
+  * `Wind` -> `Gas Tank (Blow-Up at 36)`
+  * `Momentum` -> `Push / Heat`
+  * `Trust` -> `Office Heat / Booker Trust`
+  * `Boys` -> `Locker Room Heat (The Boys)`
+  * `Assigned Date` -> `Penciled on the Sheet`
+  * `Offered Date` -> `Open Indie Booking`
+  * `Finish: Win / Lose / Draw` -> `Going Over / Doing the Job (Putting 'Em Over) / Broadway (Time-Limit Draw)`
+- Road Agent & Booker Debrief Overhaul:
+  Write at least 25 distinct, reactive post-match Gorilla Position debrief lines that reference specific match events (e.g., working snug, blowing up under 36 gas, abandoning the target limb, getting hardway color, drawing nuclear heat vs go-away heat, or stealing the show on the curtain-jerker). Zero polite AI language—sound like a grizzled road agent chewing gum with a stopwatch in Gorilla.

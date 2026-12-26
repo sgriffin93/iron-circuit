@@ -1,0 +1,15 @@
+TARGET FILES: src/lib/game/types.ts, src/lib/game/superstar.ts, src/lib/game/product.ts, src/lib/game/star-call.ts
+
+Upgrade Superstar mode so the roster has individual memory, chemistry, and faction politics rather than just a single global `boys` number. Keep the terse, insider prose style of IRON CIRCUIT.
+
+1. WORKER RELATIONSHIPS & CHEMISTRY (src/lib/game/types.ts):
+Add `relations: Record<string, { bond: number; chemistry: number; matches: number }>` and `faction?: { name: string; leaderId: string; role: 'young-boy' | 'enforcer' | 'co-leader' | 'leader' }` to `StarFile`.
+- First time `you-star` works an opponent in `finishStarMatch`, roll a permanent `chemistry` integer from -8 to +10 (weighted higher if styles complement, e.g., highflyer vs powerhouse or technician vs catch).
+- Apply `chemistry` directly to match quality in `StarCallScreen`, and have the Road Agent mention good or bad chemistry in the debrief ("You two clicked out there" vs "Oil and water tonight").
+- Update `bond` (-100 to +100): Covering a botched spot (`Cover them`) adds +12 bond with that opponent. Going into business for yourself (`steal` / shoot finish) or throwing a receipt subtracts -35 bond.
+- Pre-Bell & In-Ring Impact: If an opponent's `bond <= -25`, they have a 30% chance in `StarCallScreen` to sandbag your comeback or work stiff (costing extra `wind` and `condition`). If `bond >= 30`, they automatically cover one of your botches for free.
+
+2. FACTION & TAG INVITES (src/lib/game/superstar.ts):
+In `starMorning`, if the player is `contracted` (`developmental` or `main`) and has no `faction`, roll a 6% chance when a top-5 roster worker has `bond >= 15` (or shares alignment) to offer a Faction Invite on the `Calls` tab.
+- Being in a faction adds +8 to your `Freedom` pull calculation and lowers the `Pitch` trust bar by 8.
+- Trade-off: If your role is `'young-boy'` or `'enforcer'`, `starDate` will occasionally book you against your leader's rival with the directive: "Soften him up and do the job." Delivering raises `trust` by +7 and leader `bond` by +10.
