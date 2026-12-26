@@ -1,5 +1,7 @@
 # IRON CIRCUIT
 
+Download the Android APK: [iron-circuit-debug.apk](https://github.com/sgriffin93/iron-circuit/raw/main/iron-circuit-debug.apk)
+
 A wrestling career sim. You are the worker, not the booker. Train, take dates, work the match, and protect the finish.
 
 This is the playable app. Open it in Cursor and keep building from here. Do not start a new project.
