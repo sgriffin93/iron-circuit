@@ -19,6 +19,21 @@ Then open [http://localhost:8080](http://localhost:8080).
 
 Auth and the database are off. The career lives in the browser save.
 
+## Android APK
+
+The phone build is a Capacitor wrap of the same game. It needs Node 22, JDK 21, and an Android SDK with platform 36.
+
+```bash
+npm install
+npm run android:apk
+```
+
+The debug APK lands at `android/app/build/outputs/apk/debug/app-debug.apk`. Install it on a phone with USB debugging, or with:
+
+```bash
+adb install -r android/app/build/outputs/apk/debug/app-debug.apk
+```
+
 ## Where the game is
 
 | What | Where |
