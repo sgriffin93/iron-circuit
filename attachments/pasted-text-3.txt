@@ -1,0 +1,22 @@
+TARGET FILES: src/lib/game/star-call.ts, src/components/game/match-screen.tsx, src/lib/game/superstar.ts
+
+Expand `StarCallScreen` (`src/lib/game/star-call.ts`) so the player has tactical wrestling actions inside each act and a live decision on the Finish, without turning the match into a button-mashing strike exchange.
+
+1. LIMB DISCIPLINE TRACKER:
+The pre-bell meeting already assigns a target limb (`ribs`, `knee`, `back`, `arm`). Track `limbWork: number` (0 to 3) across the match.
+- During `heat` and `hope`/`comeback`, add a tactical toggle alongside `As called / Put more on it / Protect it`:
+  * "Work/Sell the [Limb]" (Increments `limbWork`, +psychology bonus in `workrate`/`sports`/`strong` towns).
+  * "Chase the pop (Abandon the limb)" (Immediate +5 crowd pop in `viral`/`lucha`/`spectacle` towns, resets `limbWork`, and triggers the agent debrief line: "You forgot the leg halfway through.").
+
+2. SITUATIONAL RING CRAFT (Once-Per-Match Specials):
+Expose situational buttons during the middle acts (`cutoff`, `heat`, `false finish`):
+- "Take a powder / Grab a hold" (Available when `wind < 48`): Recovers +12 `wind` to avoid blowing up under 36, costs -3 match quality if overused in fast-paced products.
+- "Get color" (Available in `heat` or `false finish` on TV/Events): Costs -10 `condition`, adds +8 match quality in `hardcore`, `cinematic`, or main events. If `Freedom === 'script'` and product is not hardcore, office docks -5 `trust` ("Nobody cleared blood tonight").
+- "Give a receipt" (Available if the opponent botched the previous spot or `boys >= 18`): Stiff the opponent. +6 `boys` heat, forces the opponent to follow your call on the next act regardless of `Lead`.
+
+3. ACT 6: THE LIVE FINISH:
+Instead of locking the finish outcome strictly before the bell in `starWork`, make the final act of `StarCallScreen` the Finish execution:
+- "Do business" (Execute the penciled finish cleanly; if `limbWork >= 2`, add +5 quality for a logical finish).
+- "Kick out at 3.1 / Protect yourself" (Only when booked to do the job; you take the pin but roll out immediately or complain of a fast count. Halves momentum loss, costs -3 `trust`, +4 `boys`).
+- "Call an audible in the ring" (Available if `Freedom === 'open'` OR (`Lead === 'you'` and current `quality >= 76`)). Flip a penciled loss or draw if the crowd is red-hot. Costs -4 `trust` on `leeway`, 0 on `open`, +6 `boys`.
+- "Go into business for yourself (Shoot finish)" (Available on `leeway` or `open`, or when `morale < 40`). Refuse to go down and take the win. Triggers the existing -14 `trust` / +14 `boys` penalty and the nuclear office debrief line.

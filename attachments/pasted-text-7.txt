@@ -1,0 +1,30 @@
+TARGET FILES: src/lib/game/types.ts, src/lib/game/star-call.ts, src/lib/game/superstar.ts
+
+Overhaul the core match mechanics in `src/lib/game/star-call.ts` and `src/lib/game/types.ts` so `StarCallScreen` plays like a tactical, high-tension ring psychology game rather than a static 3-button menu. Keep all existing `trust`, `boys`, `wind`, and `Freedom` rules intact while expanding the in-ring gameplay loop.
+
+1. EXECUTION STANCE + TACTICAL SPOT CARDS (`LiveCall` in `src/lib/game/types.ts` & `src/lib/game/star-call.ts`):
+Instead of only clicking `As called`, `Put more on it`, or `Protect it` to advance an act, split each Act into two tactical layers:
+- LAYER A: EXECUTION STANCE TOGGLE (Persistent toggle at the top of the action deck):
+  * `'by-the-book'` (As Called): Baseline wind cost, baseline botch risk, +trust.
+  * `'lay-it-in'` (Put More On It / Work Snug): +35% Crowd Voltage gain, +6 Wind cost, +12% botch risk. In `sports`/`strong`/`hardcore` products, boosts quality; in `entertainment` products, risks a receipt if botched.
+  * `'work-light'` (Protect / Save Wind): -4 Wind cost (recovers +4 Wind during `heat`), -15% botch risk, -20% Crowd Voltage gain.
+- LAYER B: DEAL 4 SPOT CARDS PER ACT:
+  For the current act (`shine`, `cutoff`, `heat`, `hope`, `comeback`, `false-finish`, `finish`), generate 4 playable `SpotCard` objects drawn from the wrestler's `style`, custom moves (`moves`, `signature`, `finisher`), and alignment:
+  * Each `SpotCard` displays: `title` (carny/wrestling name, e.g., "Chop Battle in the Corner", "Cut-Off Lariat on the Apron", "Work the Bad Knee", "High-Angle Backdrop Driver", "Ref Distraction & Thumb to the Eye"), `category` ('chain' | 'limb' | 'high-spot' | 'heat-tactic' | 'signature' | 'rest-hold'), `windCost: number`, `voltageDelta: number`, `botchChance: number`, and `limbBonus: boolean`.
+  * Calling Audibles (`Freedom` & `Lead` integration): If `Freedom === 'script'` and you do not have `Lead`, 1 card is marked `[CALLED BY AGENT]` and picking any other card counts as breaking script (-trust, +boys heat unless it pops the crowd huge). If `Freedom === 'open'` or `Lead === 'you'`, all 4 cards are unlocked penalty-free.
+
+2. CROWD VOLTAGE, SWEET SPOTS & LIMB PAYOFF:
+Add `voltage: number` (0 to 100) and `limbStacks: number` (0 to 4) to `LiveCall`:
+- Voltage Tiers: 0-24 "Sitting on Their Hands", 25-49 "Murmur in the Bleachers", 50-74 "Invested", 75-89 "On Their Feet", 90-100 "Roof Blown Off".
+- Psychology Combos:
+  * "Target the Limb": Playing a `'limb'` card matching the pre-bell target limb (`ribs`, `knee`, `back`, `arm`) adds +1 `limbStacks`. When you reach the `false-finish` or `finish` act, each stack adds +6% match quality and lowers kickout/botch risk.
+  * "Draw Heat to Pop the Comeback": During `heat`, playing `'heat-tactic'` or `'rest-hold'` cards adds "Sympathy Coil". When the `hope` or `comeback` act hits, coiled heat converts into a 1.5x Voltage burst.
+  * "Premature False Finish Penalty": Playing a high-risk near-fall when `voltage < 45` penalizes match quality by -6 ("You went to the well before the people cared").
+
+3. IMPROVED BOTCH & RECOVERY SYSTEM:
+When a spot breaks (botch roll hits based on `wind < 42`, low `experience`, or `'lay-it-in'` stance):
+- Trigger an immediate "BROKEN SPOT" interrupt card with 4 tactical recoveries:
+  * "Call an Audible & Grab a Hold" (Checks `psychology`; recovers flow, -2 quality, -4 `boys` heat for covering).
+  * "Turn the Botch into a Shoot Exchange" (Checks `toughness` + `power`; turns an ugly miss into stiff strikes—saves Voltage in `hardcore`/`strong` towns, costs -6 `condition`).
+  * "Laugh / Curse at the Crowd (Heel Cover)" (Heels only; checks `charisma` to turn "YOU F'D UP" chants into nuclear heel heat).
+  * "Rush the Finish" (Ends match early; heavy quality penalty).

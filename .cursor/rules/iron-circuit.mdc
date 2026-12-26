@@ -1,0 +1,39 @@
+---
+description: IRON CIRCUIT — keep building this game. Do not rescaffold.
+alwaysApply: true
+---
+
+# IRON CIRCUIT
+
+Wrestling career sim. The player is a worker. Superstar mode is the game. Booker mode exists in the codebase; do not rip it out, and do not restart the project.
+
+You are in Cursor, on a real checkout. `AGENTS.md` is for the Grok app-builder sandbox only. Do not follow its sandbox, preview-port, or branding rules here.
+
+## Run
+
+`npm install` then `npm run dev`. App is at http://localhost:8080. Check with `npm run typecheck`. Node 22. Auth is off (`.grok/app-env.json`). Do not add accounts or a database unless asked.
+
+## Stack
+
+React 19, TanStack Start, Tailwind 4, Zustand. Game logic is client-side in `src/lib/game`. Screens are `src/components/game`. Persist new star actions in the `ACTIONS` list in `src/store/game-store.ts`.
+
+## Match (do not regress)
+
+`src/lib/game/star-call.ts` is the bout. `src/components/game/star-call-screen.tsx` is the console. `match-screen.tsx` only mounts it.
+
+- Clock: `elapsedMinutes` / `bookedMinutes`. Spots cost 1–2.5 minutes. At 3 minutes left, once: going home, control fifty-fifty. When time is up, the existing finish opens.
+- Control `you` | `opponent` | `fifty-fifty`. Position, opponent state, fire 0–100, `comboChain`.
+- On top: setups, a hot payoff when the ring matches, a feed. Underneath: their attack logs first, then bump / sell / hope / fire-up at 80 / no-sell. Fifty-fifty: trade, chain, ropes, thumb.
+- Three offense moves burst voltage. Botches do not move the clock. Pins are `hook` / `lock`, never id `cover` (that id is the old broken-spot fix).
+- Boys: higher is worse. Trust 0–100. Quality 8–96.
+
+## Voice and look
+
+Terse wrestling insider. Short sentences. No metaphors, no "delve / tapestry / elevate". Palette: leather `#0c0b0a`, cream `#efece6`, rust `#c45c4a`, belt `#d1b06a`. Not neon, not purple, not cyberpunk.
+
+## Do not
+
+- Re-scaffold, rename the app, or replace the save.
+- Dump the call UI into `match-screen.tsx`.
+- Invent per-act quality numbers or an opponent gas tank. Only the player's wind is tracked.
+- Add features that were not asked for.

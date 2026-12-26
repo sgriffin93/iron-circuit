@@ -1,0 +1,27 @@
+TARGET FILES: src/components/game/match-screen.tsx
+
+Redesign `StarCallScreen` in `src/components/game/match-screen.tsx` so it looks and feels like a high-intensity wrestling broadcast monitor combined with a Gorilla Position tactical console.
+
+1. TOP BROADCAST SCOREBUG & ACT TIMELINE:
+- Top Bar: Company badge, Show tier pill (`HOUSE SHOW`, `TV TAPING`, `PPV / SUPERSHOW`), Card Slot badge (`CURTAIN JERKER`, `SEMI-MAIN`, `MAIN EVENT`), and Match Stipulation (`STANDARD RULES`, `NO DQ`, `STEEL CAGE`).
+- Act Stepper Bar: A horizontal visual timeline showing all acts in the match (`SHINE` -> `CUTOFF` -> `HEAT` -> `HOPE` -> `FALSE FINISH` -> `THE FINISH`). Highlight the current act with a pulsing border, show checkmarks on completed acts with their star/quality delta, and display who has the call (`YOUR CALL` vs `OPPONENT'S CALL` vs `SCRIPTED BY AGENT`).
+
+2. DUAL FIGHTER HUD & ANATOMICAL LIMB / GAS METERS:
+- Left Panel (You) & Right Panel (Opponent):
+  * Name, Alignment pill (`BABYFACE` / `HEEL` / `TWEENER`), Style, and Chemistry badge (`+8 CLICKING` / `-5 OIL & WATER`).
+  * Gas Tank (`Wind`) Bar: Visual segmented bar from 0 to 100 with a clearly marked vertical red danger tick at `36` labeled `BLOW-UP LINE`. When `wind < 36`, pulse the bar red with a `GASSED / BLOWN UP` badge.
+  * Target Limb Indicator: Visual badge showing the pre-bell target limb (`RIBS`, `KNEE`, `BACK`, `ARM`) and a 4-pip `Limb Work` stack meter (`[■][■][□][□]`) showing how well you've built the psychology for the finish.
+- Center Meter: The **Crowd Voltage Gauge** (0-100) with a dynamic color gradient (cold slate -> warm amber -> molten gold -> electric neon) and a live **Crowd Chant Banner** pulsing right underneath it.
+
+3. CENTER STAGE: THE 2-MAN BROADCAST BOOTH FEED:
+- Style the match log as a live ringside broadcast feed:
+  * Ring Action cards appear in crisp, high-contrast panels.
+  * Play-by-Play and Color Commentator lines appear as distinct chat/headset callouts (`[PBP]` and `[COLOR]`, or `[TRAINER]` in school spars).
+
+4. BOTTOM TACTICAL CONTROL DECK:
+- Row 1 (Execution Stance Switcher): Three tactile toggle pills—`WORK SAFE (Protect)`, `BY THE BOOK (As Called)`, `LAY IT IN (Work Snug)`—dynamically updating the numbers on the Spot Cards below when toggled!
+- Row 2 (The 4 Spot Cards): Render the 4 `SpotCard` choices as interactive wrestling cards in a responsive grid. Each card clearly displays:
+  * Move/Spot Name & Category tag (`CHAIN`, `TARGET LIMB`, `HEAT`, `HIGH SPOT`, `SIGNATURE`).
+  * Badges for `Gas Cost`, `Crowd Voltage +`, `Limb Stack +1`, and `Botch Risk %`.
+  * A `[SCRIPTED]` or `[AUDIBLE]` tag depending on `Freedom` and `Lead`.
+- Row 3 (Ring Craft Quick-Bar): Compact utility buttons for once-per-match specials: `Take a Powder (+Gas)`, `Get Color (+Drama)`, `Throw Receipt (Stiff)`, and during the final act, the `Finish Execution` buttons (`Do Business`, `Kick Out at 3.1`, `Call In-Ring Audible`, `Go Into Business for Yourself`).

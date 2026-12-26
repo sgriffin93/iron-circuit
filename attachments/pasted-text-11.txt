@@ -1,0 +1,28 @@
+TARGET FILES: src/components/game/match-screen.tsx
+
+Overhaul `StarCallScreen` in `src/components/game/match-screen.tsx` to render the new Flow Engine (`control`, `position`, `opponentState`, `fire`, `comboChain`, and `pinAttempt`) with tactile visual feedback so the match feels alive.
+
+1. LIVE 2D RING CANVAS & SPATIAL RADAR (Center-Top Visualizer):
+Draw a clean, stylized top-down 2D Pro Wrestling Ring diagram (squared circle with red/blue/white ropes, 4 corner turnbuckles, apron, and ringside floor):
+- Render two animated wrestler tokens (`YOU` vs `OPPONENT`) that physically move across the canvas based on `call.position` (`Center Ring`, `Top Turnbuckle`, `Ropes`, `Apron`, `Ringside Floor`).
+- Display a glowing state badge right on the tokens:
+  * Control Indicator: `"WORKING ON TOP (OFFENSE)"` vs `"SELLING UNDERNEATH (HEAT)"` vs `"50/50 STANDOFF"`.
+  * Opponent State Pill: `"STANDING"`, `"GROUNDED"`, `"CORNERED"`, `"DAZED — READY FOR FINISH!"` (pulsing gold when dazed).
+- Match Clock & Pacing Banner: Show `08:30 / 15:00 BOOKED` with a phase callout (`"OPENING FEEL-OUT"`, `"WORKING THE HEAT"`, `"GOING HOME — CLOSING STRETCH!"`).
+
+2. THE "BABYFACE FIRE / ADRENALINE" BAR & COMBO CHAIN TRACKER:
+- Underneath your Gas Tank (`Wind`) bar, add the **FIRE / ADRENALINE METER (0-100)**:
+  * Fills up with molten orange energy every time you bump and sell for your opponent underneath.
+  * When `fire >= 80`, pulse a fiery `"READY TO FIRE UP! (COMEBACK UNLOCKED)"` indicator.
+- Active Combo Chain Pill: When `call.comboChain.length > 0`, display a horizontal chain banner above the cards: e.g., `[1. Irish Whip] ➔ [2. Corner Clothesline] ➔ [PLAY PAYOFF FOR 3-HIT POP BONUS!]`.
+
+3. COLOR-CODED HAND BY STATE (Offense vs. Selling vs. Finishers):
+Style the 4 playable cards distinctly based on what phase you are in so the player feels the shift in rhythm immediately:
+- When `control === 'you'`: Crisp offensive action cards. Cards that combo off the current `position` or `opponentState` glow with a gold `"★ COMBO / SETUP MATCH"` border. Your `Signature` and `Finisher` cards appear in a dramatic crimson/gold championship frame when `opponentState === 'dazed'`.
+- When `control === 'opponent'`: Show an urgent red banner at the top of the deck: `"OPPONENT ON OFFENSE: [Move Name] — HOW DO YOU SELL IT?"` Render the 4 reaction cards as **Bump / Sell / Hope / Reversal** cards, clearly showing how much `Fire` and `Crowd Voltage` you gain by selling vs. the cost of forcing a reversal.
+
+4. INTERACTIVE "ONE! ... TWO! ... 2.99!" PINFALL & SUBMISSION OVERLAY:
+When `call.pinAttempt` is active, dim the main deck and trigger a dramatic full-width **REFEREE COUNT MODAL**:
+- Display big, high-impact typography counting across the screen: `[ REF SLAPS THE MAT: ONE! ... TWO! ... ]`
+- Show the interactive Kickout / Finish buttons (`KICK OUT AT 1 (FIGHTING SPIRIT)`, `THRASH SHOULDER UP AT 2.99! (+18 POP)`, `GRAB THE BOTTOM ROPE`, or `STAY DOWN FOR THE 3-COUNT`).
+- When a 2.99 kickout triggers, flash the Crowd Chant banner with `"TWO AND NINE-TENTHS! THIS BUILDING IS UNGLUED!"`

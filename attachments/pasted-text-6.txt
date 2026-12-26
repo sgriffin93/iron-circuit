@@ -1,0 +1,17 @@
+TARGET FILES: src/lib/game/types.ts, src/lib/game/superstar.ts, src/components/game/superstar-screens.tsx
+
+Add a lightweight "Backstage Arrival Beat" system that triggers between the Morning phase and the Bell on the `Tonight` tab, plus an active Dirt-Sheet Leak action.
+
+1. BACKSTAGE ARRIVAL EVENTS (`BackstageBeat` in src/lib/game/superstar.ts):
+When transitioning from `am` to `pm` on a night with an active booking, roll a 22% chance (or 100% if a threshold is met) to mount a 1-choice `BackstageBeat` card on the `Tonight` tab before the match/promo buttons appear:
+- WRESTLER'S COURT (Triggers when `boys >= 24`): The locker room leader puts you on trial for going into business for yourself or working stiff.
+  * Choices: "Buy the boys a crate ($160)" (-$160, `boys` -10) | "Take the rib / Carry bags" (`morale` -8, `boys` -8) | "Tell the vets to lace 'em up" (`boys` +10, `morale` +6, triggers a feud with the locker room leader).
+- PLANS CHANGED (Triggers randomly on TV/Events when `trust >= 68`): A main eventer no-showed or got hurt. The booker rewrites the sheet 10 minutes before the bell.
+  * Choices: "Step up into the Semi-Main (16 mins, called in the ring)" (+8 `trust`, replaces opponent with a top star, forces `open` call) | "Stick to the original card" (-2 `trust`).
+- VET ADVICE / RIB (Triggers in `developmental` or `indie`): A veteran pulls you aside about your finish or hides your gear.
+
+2. LEAK TO THE SHEETS (Morning Action in src/lib/game/superstar.ts):
+Add a "Call the dirt sheets" option in the Morning menu (available once every 10 days on `developmental` or `main`):
+- "Hype your own work": +2 `popularity` if your last match quality was >= 74, costs -3 `trust` if caught (35% roll).
+- "Bury your rival": Lowers rival's momentum and forces the office to heat up your current `feud` (+12 feud heat), adds +6 `boys` heat.
+- "Plant release rumors": Lowers `trust` by -12 (useful if trying to force a release from an exclusive deal) and increases incoming contract call odds from rival promotions by +25% for 5 days.

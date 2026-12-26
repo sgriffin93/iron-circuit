@@ -1,0 +1,37 @@
+TARGET FILES: src/lib/game/types.ts, src/lib/game/product.ts, src/lib/game/superstar.ts, src/components/game/superstar-screens.tsx
+
+Do not use a global hardcoded calendar for tentpole events. Every promotion in the world—including the independent companies that offer dates when the player is unsigned—must follow its own distinct Promotion Calendar. Keep the terse, insider prose style of IRON CIRCUIT.
+
+1. PROMOTION CALENDAR SCHEMA (src/lib/game/types.ts & src/lib/game/product.ts):
+Define a `PromotionTentpole` interface and build a `PROMOTION_CALENDARS: Record<string, PromotionTentpole[]>` lookup table covering every company (`wwa`, `aaw`, `jsw`, `lucha`, `nexus`, `ccw`, `hwa`, `iva`, `frontier`, `steel`, `pacific`, `saloon`):
+- Fields: `id: string`, `name: string`, `month: number` (1-12), `week: number` (1-4), `kind: 'supershow' | 'round-robin' | 'single-elim' | 'gauntlet' | 'cage-blowoff' | 'indie-showcase'`, `payMultiplier: number`, `popMultiplier: number`, `scoutsPresent?: boolean`.
+- Give each promotion its own staggered schedule matching its product:
+  * `wwa` (Global Spectacle): Month 1 Week 4 (The Rumble Gauntlet), Month 4 Week 1 (Grand Showcase Supershow), Month 8 Week 2 (Summer Spectacle), Month 11 Week 3 (War Cage Blowoff).
+  * `aaw` (Southern/National TV): Month 3 Week 3 (Spring Stampede), Month 7 Week 2 (Great American Bash), Month 10 Week 4 (Halloween Havoc Cage Card), Month 12 Week 4 (Starlight Finale Supershow).
+  * `jsw` (Jet Set / Touring Workrate): Month 1 Week 1 (Dome Show Supershow), Month 5 Week 2 (Best of the Juniors), Month 8 Weeks 1-3 (The G-Climax Round-Robin Block), Month 11 Week 2 (King of Pro-Wrestling).
+  * `lucha` (Lucha Libre del Sol): Month 3 Week 2 (Torneo Cibernetico), Month 6 Week 4 (Triplemania / Fiesta Grande), Month 9 Week 3 (Aniversario Apuestas Show).
+  * `ccw` & `nexus` (Catch / Modern Workrate): Month 2 Week 3 (Anniversary Show), Month 6 Weeks 1-2 (Pure Catch Cup Single-Elimination), Month 10 Week 2 (Glory By Honor), Month 12 Week 3 (Final Battle Supershow).
+  * `hwa` & `iva` (Heartland / Catch Territory): Month 4 Week 3 (Memorial Cup), Month 8 Week 4 (State Fair Supershow), Month 11 Week 4 (Thanksgiving Cage Night).
+
+2. THE UNSIGNED INDIE CIRCUIT CALENDARS (`frontier`, `steel`, `pacific`, `saloon`):
+Unsigned and handshake players work the indie loop. Give each of the four primary indie towns its own signature annual tentpoles with `scoutsPresent: true`:
+  * `pacific` (Portland High-Spot Indie): Month 2 Week 2 (Rain City Supercard), Month 7 Week 3 (Battle of the Pacific - 3-Round Indie Showcase Tournament), Month 11 Week 1 (West Coast High-Spot Crown).
+  * `frontier` (Dallas Shoot / Brawl Indie): Month 4 Week 2 (Lone Star Stampede Gauntlet), Month 8 Week 3 (Texas Deathmatch & Shoot Invitational), Month 12 Week 2 (Year-End Barnburner).
+  * `steel` (Pittsburgh Gritty Indie): Month 3 Week 4 (Steel City Street Fight Card), Month 6 Week 3 (Iron King Single-Elimination Tournament), Month 10 Week 3 (Rust Belt Supershow).
+  * `saloon` (Long Beach Indie / Lucha Hybrid): Month 5 Week 3 (Calavera Lucha & Indie Showcase), Month 9 Week 2 (Gold Rush Tournament), Month 12 Week 1 (SoCal Season Finale).
+
+3. WIRING THE CALENDAR INTO `ensureBooking`, `starDate`, AND `Call a promoter`:
+- CONTRACTED / EXCLUSIVE PLAYERS: When `starDate` writes a booking, check `PROMOTION_CALENDARS[companyId]` for the current `month` and `week`. If the company is in a tentpole week:
+  * Override `showKind` to `'event'` and stamp the tentpole `name` and `kind` onto the booking card.
+  * If `kind === 'round-robin'` or `'single-elim'`, enroll eligible roster workers (`popularity` in top 12 or `trust >= 62`) into the active `tournament` tracker on `StarFile` and book tournament bracket/block matches across that week.
+  * If `kind === 'gauntlet'`, set up the multi-stage survival call in `StarCallScreen`.
+  * If `kind === 'cage-blowoff'` or `'supershow'`, prioritize active `feud` blowoffs and title matches with `payMultiplier` and `popMultiplier` applied.
+- UNSIGNED / INDIE PLAYERS:
+  * In `ensureBooking` (when rolling an indie offer from `frontier`, `steel`, `pacific`, `saloon`) and in the morning `Call a promoter` action: first check if ANY of those four indie companies has a tentpole scheduled for the current `month` and `week`.
+  * If an indie company has an active tentpole this week and the player has `popularity >= 18` (or `indieDates >= 3`), weight the offer roll heavily (80%) toward that promotion's tentpole event instead of a generic house show.
+  * TALENT SCOUT HOOK (`finishStarMatch`): When an unsigned/handshake player works an indie tentpole where `scoutsPresent === true` and delivers a match with `quality >= 72`, append a scout note to the debrief ("Scouts from the big offices were in the bleachers taking notes") and immediately roll a high-priority contract offer in `star.calls` from a Regional, National, or Global promotion whose product matches the match style.
+
+4. UI VISIBILITY ON THE DESK (src/components/game/superstar-screens.tsx):
+- On the `Tonight` tab and `File` tab, display an "Upcoming Tentpoles" ticker:
+  * If contracted, show the next 2 scheduled tentpoles for your home promotion (e.g., "Next Tentpole: Month 8, Week 1 — The G-Climax").
+  * If in the `indie` phase, show the next 2 upcoming Indie Circuit tentpoles across `frontier`, `steel`, `pacific`, and `saloon` so the player knows when to rest their `condition` and when to `Call a promoter` to get booked on a scouted showcase weekend.

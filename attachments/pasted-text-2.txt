@@ -1,0 +1,29 @@
+TARGET FILES: src/lib/game/types.ts, src/lib/game/star-call.ts, src/components/game/match-screen.tsx, src/store/game-store.ts
+
+Right now, promo dates bypass `starRing` and resolve instantly via `starWork`. Upgrade promos into a 3-beat interactive call inside `star-call.ts` and `match-screen.tsx` while keeping the option to Refuse before hitting the curtain.
+
+1. DATA MODEL (`LivePromo` in src/lib/game/types.ts):
+Create a `LivePromo` state attached to the active session when a promo date starts:
+- `beat`: 1 (The Hook), 2 (The Trade), 3 (The Button).
+- `crowd`: number (starts at 40 + company prestige * 0.2 + feud.heat * 0.2).
+- `askedLine`: 'fire' | 'heat' | 'quiet' | 'shoot' | 'comedy'.
+- `opponentId?`: string (if booked against a foil/rival).
+- `scriptFollowed`: boolean.
+- `log`: string[] (terse, punchy road-agent descriptions of each beat).
+
+2. THE THREE BEATS (src/lib/game/star-call.ts):
+- Beat 1 (The Hook - Reading the Room): Player chooses how to open based on `Freedom` (`script` locks reckless options unless the player chooses to break script):
+  * "Hit the bullet point" (Safe, +trust, steady crowd).
+  * "Work the local town" (Cheap pop for faces / cheap heat for heels; checks `charisma`).
+  * "Let the silence breathe" (Checks `psychology`; big crowd boost if >= 55, dies in a comedy/viral town).
+- Beat 2 (The Trade - Opponent Interruption): If an opponent is on the date, they cut in with a line based on alignment or your `boys` heat. Player picks:
+  * "Sell their line" (Gives them heat, +4 trust, sets up the feud).
+  * "Cook them off-script" (Contest `charisma * 0.6 + psychology * 0.4` vs opponent. Win: +12 crowd, +2 pop, opponent looks foolish. Lose: you stumble, -10 crowd, -4 trust).
+  * "Step into their chest / No-sell" (Checks `power` or `toughness`; kills comedy, boosts `hardcore`/`strong` products, +4 boys heat).
+- Beat 3 (The Button - Going Home):
+  * "Say their line and walk" (Delivers `askedLine`, clean exit).
+  * "Drop a worked shoot" (Spikes crowd in workrate/viral towns, costs -6 trust if not `open` and not asked for `shoot`).
+  * "Take a cheap shot (Pull-apart brawl)" (Ends promo early in a brawl; costs -4 condition, spikes `feud.heat` by +15).
+
+3. RESOLUTION:
+Feed final `crowd` score, `scriptFollowed`, and `boys`/`trust` deltas into `finishStarPromo` (mirroring `finishStarMatch`) and generate the two-voice Debrief (Agent + Office).

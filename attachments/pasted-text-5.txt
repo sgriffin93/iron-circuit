@@ -1,0 +1,20 @@
+TARGET FILES: src/lib/game/types.ts, src/lib/game/product.ts, src/lib/game/star-call.ts, src/lib/game/superstar.ts
+
+Expand `starDate` and `StarCallScreen` so bookings have specific Card Slots, Match Stipulations, and the option to "Tape It Up" and work through minor injuries.
+
+1. CARD SLOT & STIPULATIONS ON BOOKINGS (src/lib/game/types.ts & src/lib/game/product.ts):
+Add `cardSlot: 'curtain-jerker' | 'midcard' | ' popcorn-slot' | 'semi-main' | 'main-event'` and `stipulation: 'standard' | 'no-dq' | 'cage' | 'submission' | 'iron-man' | 'loser-leaves-town'` to the booking object written by `starDate`.
+- Assign `cardSlot` based on player `popularity` relative to the company roster:
+  * `'curtain-jerker'`: Crowd starts cold, but `shine` spots get a +4 bonus to wake the building up. Going into multiple false finishes on the opener triggers an agent penalty ("Save something for the main event").
+  * `'popcorn-slot'`: Crowd is tired; match quality starts at -5 unless you open with a high-impact spot.
+  * `'main-event'`: Payday x1.4, popularity swing x1.5, minimum 15 minutes.
+- Assign `stipulation`:
+  * Default `'standard'`.
+  * Roll `'no-dq'` or `'cage'` on Feud Blowoffs (heat >= 75) or 35% of the time in `hardcore` products. (No DQ disables DQ fines and boosts `Get color` quality by +6).
+  * Force `'loser-leaves-town'` with a `'job'` ask if `monthsRemaining === 1` and the player already signed an offer with another company ("Do business on your way out the door").
+
+2. TAPING UP / WORKING HURT (src/lib/game/superstar.ts & src/components/game/superstar-screens.tsx):
+When `injuryDays > 0` and `injuryDays <= 6`, do not automatically block `ensureBooking` on TV, Events, or Feud Blowoffs.
+- On the `Tonight` tab, give hurt players two buttons:
+  * "Sit Out (Doctor's Note)": Clears tonight's booking with zero `trust` penalty, recovers normal rest condition.
+  * "Tape It Up (Work Hurt)": Lets you enter `StarCallScreen` with `wind` capped at 62 and the pre-bell limb locked to your injured body part. Completing the match grants +6 `trust` and -6 `boys` heat ("The locker room saw you gut it out"), but carries a 30% chance to add +5 `injuryDays` if `wind` drops under 30.

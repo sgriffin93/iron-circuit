@@ -1,0 +1,16 @@
+node_modules/
+dist/
+.output/
+.tanstack/
+.vercel/
+screenshots/
+artifacts/
+*.log
+.env
+.env.*
+.DS_Store
+.project_id
+
+# Sandbox internals. app-env.json stays so auth stays off locally.
+.grok/*
+!.grok/app-env.json
