@@ -28,7 +28,7 @@ npm install
 npm run android:apk
 ```
 
-The debug APK lands at `android/app/build/outputs/apk/debug/app-debug.apk`. Install it on a phone with USB debugging, or with:
+A ready debug build is in the repo as `iron-circuit-debug.apk`. A fresh build lands at `android/app/build/outputs/apk/debug/app-debug.apk`. Install it on a phone with USB debugging, or with:
 
 ```bash
 adb install -r android/app/build/outputs/apk/debug/app-debug.apk
