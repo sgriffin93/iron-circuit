@@ -57,3 +57,7 @@ adb install -r android/app/build/outputs/apk/debug/app-debug.apk
 ## Already in the match
 
 The bout runs on the booked minute clock, not a four-act checklist. On top, underneath, or fifty-fifty changes the hand. Fire builds while you sell. Three connected offense spots pop the building. A cover opens a live count. A botch does not burn the clock.
+
+Live the Life only: the Cards tab holds a basic deck, up to five signatures, and one finisher. Matches deal from that collection. Attacks, showtime, and defense. High-risk and momentum cards fit different styles. The booker still decides the finish. Run the City matches are unchanged.
+
+Check for updates on the title screen or the Live the Life file. The checker reads `version.json` on GitHub and links the APK when a newer build is out.

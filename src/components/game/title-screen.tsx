@@ -3,6 +3,7 @@ import { unlockAudio } from "@/components/game/audio";
 import { ThemeToggle } from "@/components/game/office-bits";
 import { SaveLoadSheet } from "@/components/game/save-load";
 import { OfflinePack } from "@/components/game/offline-pack";
+import { UpdateCheck } from "@/components/game/update-check";
 import { useGameStore } from "@/store/game-store";
 import { useState } from "react";
 
@@ -102,6 +103,7 @@ export function TitleScreen({ fork = false }: { fork?: boolean }) {
               Load
             </Button>
             <OfflinePack />
+            <UpdateCheck />
           </div>
         )}
         <a href="/superstar-layout.html" className="mt-4 inline-flex min-h-11 items-center text-sm text-muted underline">

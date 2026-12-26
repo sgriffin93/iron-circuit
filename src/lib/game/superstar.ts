@@ -8,6 +8,7 @@ import { assignMissingPortraits } from "./portrait";
 import { chance, clamp, freshSeed, irand, pick, uid } from "./rng";
 import { activeLean, companyPencil, HABITS, INDIE_CIRCUIT, overwriteLine, pitchBar, pitchFit, productOf, productVerdict, starDate, tentpoleNow } from "./product";
 import { ROLE_META, staffWithRole } from "./staff";
+import { ensureRingDeck } from "./ring-cards";
 import { buildLivePromo, buildStarCall } from "./star-call";
 import { draftOdds, faceById, gymById, promoFull, startingShape } from "./star-create";
 import { createBookerGame } from "./world";
@@ -696,6 +697,7 @@ export function createSuperstarGame(draft: StarDraft, seed = freshSeed()): GameS
     gymId: gym.id,
     parentWorkerId: draft.parentId || undefined,
   } as Wrestler;
+  ensureRingDeck(you);
   s.wrestlers[you.id] = you;
   s.mode = "superstar";
   s.screen = "star";

@@ -6,6 +6,8 @@ import { CompanyLogo } from "@/components/game/company-logo";
 import { Field, Money, NumberField, ThemeToggle } from "@/components/game/office-bits";
 import { WorkerPortrait } from "@/components/game/portrait";
 import { SaveLoadButton } from "@/components/game/save-load";
+import { RingDeckPanel } from "@/components/game/ring-deck";
+import { UpdateCheck } from "@/components/game/update-check";
 import { dateLabel, formatMoney } from "@/lib/game/booking";
 import { seedCode } from "@/lib/game/rng";
 import { MONTHS, SIZE_LABEL } from "@/lib/game/booking-data";
@@ -84,6 +86,7 @@ const TABS = [
   { id: "today", label: "Tonight" },
   { id: "gym", label: "Gym" },
   { id: "look", label: "Look" },
+  { id: "cards", label: "Cards" },
   { id: "calls", label: "Calls" },
   { id: "file", label: "File" },
 ] as const;
@@ -748,6 +751,7 @@ export function StarDesk() {
           {tab === "today" ? <Tonight you={you} freedom={freedom} /> : null}
           {tab === "gym" ? <Gym /> : null}
           {tab === "look" ? <Look you={you} freedom={freedom} /> : null}
+          {tab === "cards" ? <RingDeckPanel you={you} /> : null}
           {tab === "calls" ? <Calls /> : null}
           {tab === "file" ? <File you={you} freedom={freedom} /> : null}
         </div>
@@ -1703,6 +1707,7 @@ function File({ you, freedom }: { you: Wrestler; freedom: StarFreedom }) {
           <p className="mt-2 text-sm text-muted">Unsigned. Take the dates that pay.</p>
         )}
         <p className="mt-3 text-sm text-fg">{roomWord(freedom)}</p>
+        <UpdateCheck className="mt-4" />
         {cup ? (
           <p className="mt-2 text-sm text-fg">
             {cup.name}. {cup.eliminated ? "You're out of the bracket." : cup.kind === "round-robin" ? `Block match ${Math.max(1, cup.round)}.` : `Bracket match ${Math.max(1, cup.round)}.`}

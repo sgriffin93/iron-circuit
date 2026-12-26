@@ -443,10 +443,13 @@ function SpotCardButton({ card, call, you, onPick }: { card: SpotCard; call: Liv
       )}
     >
       <span className="flex items-start justify-between gap-1">
-        <span className="text-[10px] uppercase tracking-widest text-subtle">{CAT_TAG[card.category]}</span>
+        <span className="text-[10px] uppercase tracking-widest text-subtle">
+          {card.kind ? `${card.kind}${card.subtype && card.subtype !== "standard" ? ` · ${card.subtype}` : ""}` : CAT_TAG[card.category]}
+        </span>
         <span className={cn("text-[10px] uppercase tracking-widest", dazedFinish || gold ? "text-belt" : selling ? "text-danger" : "text-muted")}>{tag}</span>
       </span>
       <span className="poster mt-1 text-sm leading-tight text-fg">{card.title}</span>
+      {card.blurb ? <span className="mt-1 text-[11px] leading-snug text-muted">{card.blurb}</span> : null}
       {dazedFinish ? <span className="mt-1 text-[10px] uppercase tracking-widest text-belt">Championship frame. They're dazed.</span> : null}
       {card.hot && control === "you" && !dazedFinish ? <span className="mt-1 text-[10px] uppercase tracking-widest text-belt">★ Combo / setup match</span> : null}
       <span className="mt-auto flex flex-wrap gap-1 pt-2 text-[10px] uppercase tracking-wide text-muted">

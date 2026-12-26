@@ -16,6 +16,7 @@ import { hydrateTitleTravel } from "./title-travel";
 import { hydrateAngleAims } from "./promo";
 import { hydrateCombat } from "./combat-sports";
 import { hydrateHappenings } from "./happenings";
+import { ensureRingDeck } from "./ring-cards";
 import type { GameSave, PlayerRole } from "./types";
 import { SAVE_VERSION } from "./types";
 import { emptySave, injectWorld } from "./world";
@@ -183,6 +184,9 @@ export function reviveSave(raw: GameSave): GameSave {
     assignMissingPortraits(next.wrestlers);
     for (const w of Object.values(next.wrestlers)) {
       if (w.catchphrase === undefined) w.catchphrase = phraseFor(w.id);
+    }
+    if (next.mode === "superstar" && next.playerId && next.wrestlers[next.playerId]) {
+      ensureRingDeck(next.wrestlers[next.playerId]);
     }
   }
   next.staff = mergeStaff(next.staff);

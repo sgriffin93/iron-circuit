@@ -1,6 +1,7 @@
 import { clamp, irand } from "./rng";
 import { ROLE_META, crewOf, staffWithRole } from "./staff";
 import { productOf } from "./product";
+import { dealFromDeck, ensureRingDeck } from "./ring-cards";
 import { voiceOf } from "./voices";
 import type {
   GameSave,
@@ -825,6 +826,7 @@ export function buildStarCall(s: GameSave, freedom: StarFreedom, rng: () => numb
   const opp = match ? s.wrestlers[match.opponent.wrestlerId] : null;
   const promo = match ? s.promotions[match.promotionId] : null;
   if (!match || !you || !opp || !promo) return null;
+  if (you.isPlayer) ensureRingDeck(you);
   const crew = crewOf(s, promo.id);
   const product = productOf(promo);
   const minutes = Math.max(6, Math.round(s.star?.booking?.minutes || 10));
@@ -1271,6 +1273,11 @@ function flowCard(i: number, card: Omit<SpotCard, "id">): SpotCard {
 }
 
 function dealFlow(call: LiveCall, you: Wrestler, opp: Wrestler): SpotCard[] {
+  if (you.isPlayer) {
+    ensureRingDeck(you);
+    const dealt = dealFromDeck(call, you);
+    if (dealt.length) return dealt;
+  }
   const control: RingControl = call.control || "fifty-fifty";
   void opp;
   const limb = (call.limb || "arm") === "knee" ? "Knee" : (call.limb || "arm") === "back" ? "Back" : (call.limb || "arm") === "ribs" ? "Ribs" : "Arm";
@@ -1838,7 +1845,8 @@ function cardChoices(call: LiveCall, act: RingAct, you: Wrestler): LiveCall["cho
     const volt = burst ? Math.round(adj.volt * 1.5 + (call.coil ?? 0) * 2) : adj.volt;
     const wind = adj.wind;
     const windTxt = wind > 0 ? `wind -${wind}` : wind < 0 ? `wind +${-wind}` : "wind even";
-    const bits = [`${CAT_WORD[card.category]}. ${windTxt}. Voltage ${volt >= 0 ? "+" : ""}${volt}. Botch ${Math.round(shownBotch(call, card, act, you) * 100)}%.`];
+    const kind = card.kind ? `${card.kind}${card.subtype && card.subtype !== "standard" ? ` · ${card.subtype}` : ""}. ` : "";
+    const bits = [`${kind}${CAT_WORD[card.category]}. ${windTxt}. Voltage ${volt >= 0 ? "+" : ""}${volt}. Botch ${Math.round(shownBotch(call, card, act, you) * 100)}%.`];
     if (card.limbBonus) bits.push("Stacks the limb.");
     if (card.called) bits.push("The agent called this one.");
     if (burst) bits.push("Coiled heat. The voltage bursts.");

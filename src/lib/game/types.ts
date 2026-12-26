@@ -592,6 +592,8 @@ export interface Wrestler {
   finisherMove?: string;
   /** What the signature actually is. The name is `signature`. */
   signatureMove?: string;
+  /** Live the Life only. The cards this wrestler takes into a match. */
+  ringDeck?: RingDeck;
   /** Active worker this one is kin to. Superstar only. */
   parentWorkerId?: string;
   /** Companies, belts, awards. Grows as the career does. */
@@ -1121,6 +1123,17 @@ export type HeatWord = "real" | "cheap" | "nuclear";
 
 export type SpotCategory = "chain" | "limb" | "high-spot" | "heat-tactic" | "signature" | "rest-hold";
 
+export type RingCardKind = "attack" | "showtime" | "defense";
+export type RingCardSubtype = "standard" | "high-risk" | "momentum";
+export type RingCardSlot = "basic" | "signature" | "finisher";
+
+/** Live the Life deck. Booker matches do not use this. */
+export interface RingDeck {
+  basic: string[];
+  signatures: string[];
+  finisher: string;
+}
+
 export type ExecutionStance = "by-the-book" | "lay-it-in" | "work-light";
 
 export interface SpotCard {
@@ -1144,6 +1157,12 @@ export interface SpotCard {
   /** What the card does to the ring, not just the grade. */
   flow?: FlowKind;
   spot: RingSpot;
+  /** Live the Life card kind. Absent on the older flow hand. */
+  kind?: RingCardKind;
+  subtype?: RingCardSubtype;
+  slot?: RingCardSlot;
+  blurb?: string;
+  cardKey?: string;
 }
 
 export interface CallChoice {
@@ -2198,7 +2217,7 @@ export interface BattleSkill {
   needsMomentum?: boolean;
 }
 
-export const SAVE_VERSION = 38;
+export const SAVE_VERSION = 39;
 
 export const NEWS_CAP = 60;
 

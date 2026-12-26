@@ -37,6 +37,7 @@ import type {
   BookerHabit,
   PencilMode,
   Wrestler,
+  RingDeck,
 } from "@/lib/game/types";
 import { SAVE_VERSION } from "@/lib/game/types";
 import {
@@ -138,6 +139,7 @@ import { ensureCircuitHistory } from "@/lib/game/press";
 import { ensureLegacy } from "@/lib/game/legacy";
 import { ensureProduct, orderHabit, orderPencil, orderProduct } from "@/lib/game/product";
 import { chooseStarCall, tickStarCall, chooseLivePromo } from "@/lib/game/star-call";
+import { writeRingDeck } from "@/lib/game/ring-cards";
 import {
   createSuperstarGame,
   finishStarMatch,
@@ -287,6 +289,7 @@ interface GameStore extends GameSave {
       phrase?: string;
     },
   ) => void;
+  starDeck: (deck: RingDeck) => void;
   starAskCreative: () => void;
   starSign: (id: string) => void;
   starDecline: (id: string) => void;
@@ -422,6 +425,7 @@ const ACTIONS = [
   "starPass",
   "starWork",
   "starRewrite",
+  "starDeck",
   "starAskCreative",
   "starSign",
   "starDecline",
@@ -1365,6 +1369,14 @@ export const useGameStore = create<GameStore>()(
         rewriteStar(s, patch);
         set({ ...s });
       },
+      starDeck: (deck) => {
+        const s = snapshot(get());
+        if (s.mode !== "superstar") return;
+        const you = s.wrestlers[s.playerId];
+        if (!you) return;
+        writeRingDeck(you, deck);
+        set({ wrestlers: s.wrestlers });
+      },
       starAskCreative: () => {
         const s = snapshot(get());
         askCreative(s);
@@ -1541,6 +1553,9 @@ export const useGameStore = create<GameStore>()(
           theme: raw.theme === "day" ? "day" : "night",
         };
         if (next.wrestlers) assignMissingPortraits(next.wrestlers);
+        if (next.mode === "superstar" && next.playerId && next.wrestlers?.[next.playerId]) {
+          writeRingDeck(next.wrestlers[next.playerId], next.wrestlers[next.playerId].ringDeck ?? { basic: [], signatures: [], finisher: "" });
+        }
         if (next.wrestlers) {
           for (const w of Object.values(next.wrestlers)) {
             if (w.catchphrase === undefined) w.catchphrase = phraseFor(w.id);
