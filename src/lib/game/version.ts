@@ -1,4 +1,4 @@
-export const GAME_VERSION = "1.1.0";
+export const GAME_VERSION = "1.2.0";
 
 export const UPDATE_FEED = "https://raw.githubusercontent.com/sgriffin93/iron-circuit/main/version.json";
 

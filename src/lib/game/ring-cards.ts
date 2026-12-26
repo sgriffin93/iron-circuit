@@ -699,39 +699,120 @@ function toSpot(card: RingCardDef, call: LiveCall, you: Wrestler, index: number)
   };
 }
 
-function deckCards(you: Wrestler) {
+export const HAND_SIZE = 5;
+
+function deckKeys(you: Wrestler) {
   const deck = ensureRingDeck(you);
-  const ids = [...deck.basic, ...deck.signatures, deck.finisher];
-  return ids.map((id) => cardById(id)).filter((card): card is RingCardDef => Boolean(card));
+  return [...deck.basic, ...deck.signatures, deck.finisher];
 }
 
-export function dealFromDeck(call: LiveCall, you: Wrestler): SpotCard[] {
-  const control = controlOf(call);
-  const pool = deckCards(you).filter((card) => legal(card, call, you));
-  const picked: RingCardDef[] = [];
-  const take = (card: RingCardDef | undefined) => {
-    if (!card || picked.some((item) => item.id === card.id) || picked.length >= 4) return;
-    picked.push(card);
-  };
-  if (control === "you") {
-    take(pool.find((card) => card.slot === "finisher"));
-    take(pool.find((card) => card.slot === "signature"));
+function shuffle(keys: string[], rng: () => number) {
+  const next = keys.slice();
+  for (let i = next.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    const swap = next[i]!;
+    next[i] = next[j]!;
+    next[j] = swap;
   }
-  const basics = pool.filter((card) => card.slot === "basic");
-  const start = basics.length ? (call.flowBeat ?? 0) % basics.length : 0;
-  const rotated = basics.length ? [...basics.slice(start), ...basics.slice(0, start)] : [];
-  for (const card of rotated) take(card);
-  for (const card of pool) take(card);
-  const dealt = picked.slice(0, 4).map((card, i) => toSpot(card, call, you, i));
+  return next;
+}
+
+function lockOf(card: RingCardDef, call: LiveCall, you: Wrestler) {
+  if (legal(card, call, you)) return "";
+  const control = controlOf(call);
+  if (card.when === "you" && control !== "you") return "Needs you on offense.";
+  if (card.when === "opponent" && control !== "opponent") return "Only while you're selling.";
+  if (card.when === "fifty" && control !== "fifty-fifty") return "Only in a standoff.";
+  if (card.needs === "grounded") return "They have to be down.";
+  if (card.needs === "cornered") return "They have to be in the corner.";
+  if (card.needs === "top") return "You have to be on the top rope.";
+  if (card.needs === "fire") return "Fire has to be at 80.";
+  if (card.needs === "going-home") return "The finish isn't ready.";
+  if (card.flow === "setup-corner") return "They're already in the corner.";
+  if (card.flow === "setup-ropes") return "They're already on the ropes.";
+  return "Not this spot.";
+}
+
+function drawOne(call: LiveCall, rng: () => number) {
+  if (!call.drawPile?.length && call.discardPile?.length) {
+    call.drawPile = shuffle(call.discardPile, rng);
+    call.discardPile = [];
+  }
+  const key = call.drawPile?.shift();
+  return key ?? null;
+}
+
+function refreshHand(call: LiveCall, you: Wrestler) {
+  const hand = call.hand ?? [];
+  hand.forEach((spot, index) => {
+    const def = spot.cardKey ? cardById(spot.cardKey) : null;
+    if (!def) return;
+    const next = toSpot(def, call, you, index);
+    spot.playable = legal(def, call, you);
+    spot.lock = spot.playable ? "" : lockOf(def, call, you);
+    spot.voltageDelta = next.voltageDelta;
+    spot.botchChance = next.botchChance;
+    spot.hot = next.hot;
+    spot.walked = false;
+    spot.called = false;
+    spot.id = `f${index}`;
+  });
+  const control = controlOf(call);
+  const open = hand.filter((card) => card.playable);
   const preferred =
     control === "opponent"
-      ? dealt.find((card) => card.flow === "sell-limb") ?? dealt[0]
+      ? open.find((card) => card.flow === "sell-limb") ?? open[0]
       : control === "fifty-fifty"
-        ? dealt.find((card) => card.flow === "chain" || card.flow === "trade") ?? dealt[0]
-        : dealt.find((card) => card.hot) ?? dealt.find((card) => card.flow === "feed") ?? dealt[0];
+        ? open.find((card) => card.flow === "chain" || card.flow === "trade") ?? open[0]
+        : open.find((card) => card.hot) ?? open.find((card) => card.flow === "feed") ?? open[0];
   if (preferred) {
     preferred.walked = true;
     preferred.called = call.freedom === "script" && !call.youLead;
   }
-  return dealt;
+  call.hand = hand;
+  return hand;
+}
+
+export function drawLiveHand(call: LiveCall, you: Wrestler, rng: () => number): SpotCard[] {
+  if (!call.drawPile && !call.discardPile) {
+    call.drawPile = shuffle(deckKeys(you), rng);
+    call.discardPile = [];
+    call.hand = [];
+  }
+  if (!call.hand) call.hand = [];
+  while ((call.hand?.length ?? 0) < HAND_SIZE) {
+    const key = drawOne(call, rng);
+    if (!key) break;
+    const def = cardById(key);
+    if (!def) continue;
+    call.hand.push(toSpot(def, call, you, call.hand.length));
+  }
+  refreshHand(call, you);
+  while (!(call.hand ?? []).some((card) => card.playable)) {
+    const key = drawOne(call, rng);
+    if (!key) break;
+    const def = cardById(key);
+    if (!def) continue;
+    call.hand!.push(toSpot(def, call, you, call.hand!.length));
+    refreshHand(call, you);
+  }
+  return call.hand ?? [];
+}
+
+export function spendCard(call: LiveCall, card: SpotCard) {
+  call.hand = (call.hand ?? []).filter((spot) => spot.id !== card.id);
+  if (card.cardKey) call.discardPile = [...(call.discardPile ?? []), card.cardKey];
+  call.lastPlay = { title: card.title, kind: card.kind, flow: card.flow, n: (call.flowBeat ?? 0) + 1 };
+}
+
+export function cycleCard(call: LiveCall, cardId: string, you: Wrestler, rng: () => number) {
+  const card = (call.hand ?? []).find((spot) => spot.id === cardId);
+  if (!card || card.playable) return false;
+  spendCard(call, card);
+  drawLiveHand(call, you, rng);
+  return true;
+}
+
+export function dealFromDeck(call: LiveCall, you: Wrestler, rng: () => number = Math.random): SpotCard[] {
+  return drawLiveHand(call, you, rng);
 }

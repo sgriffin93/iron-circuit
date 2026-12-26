@@ -1,7 +1,7 @@
 import { clamp, irand } from "./rng";
 import { ROLE_META, crewOf, staffWithRole } from "./staff";
 import { productOf } from "./product";
-import { dealFromDeck, ensureRingDeck } from "./ring-cards";
+import { cycleCard, dealFromDeck, ensureRingDeck, spendCard } from "./ring-cards";
 import { voiceOf } from "./voices";
 import type {
   GameSave,
@@ -769,6 +769,9 @@ function kept(call: LiveCall) {
     stacksPaid: Boolean(call.stacksPaid),
     hand: call.hand?.map((card) => ({ ...card })),
     handBeat: call.handBeat,
+    drawPile: call.drawPile?.slice(),
+    discardPile: call.discardPile?.slice(),
+    lastPlay: call.lastPlay ? { ...call.lastPlay } : undefined,
     broken: Boolean(call.broken),
     botchDrop: call.botchDrop ?? 0,
     rushed: Boolean(call.rushed),
@@ -1272,10 +1275,10 @@ function flowCard(i: number, card: Omit<SpotCard, "id">): SpotCard {
   return { id: `f${i}`, ...card };
 }
 
-function dealFlow(call: LiveCall, you: Wrestler, opp: Wrestler): SpotCard[] {
+function dealFlow(call: LiveCall, you: Wrestler, opp: Wrestler, rng: () => number): SpotCard[] {
   if (you.isPlayer) {
     ensureRingDeck(you);
-    const dealt = dealFromDeck(call, you);
+    const dealt = dealFromDeck(call, you, rng);
     if (dealt.length) return dealt;
   }
   const control: RingControl = call.control || "fifty-fifty";
@@ -1612,7 +1615,6 @@ function resolvePin(call: LiveCall, id: string, you: Wrestler, opp: Wrestler, rn
 function advance(call: LiveCall, minutes = 0) {
   if (minutes > 0) addMinutes(call, minutes);
   call.flowBeat = (call.flowBeat ?? 0) + 1;
-  call.hand = undefined;
   call.handBeat = undefined;
   call.attackLogged = false;
   syncStory(call);
@@ -1957,6 +1959,7 @@ function playSpot(call: LiveCall, card: SpotCard, you: Wrestler, opp: Wrestler, 
       colorComment: "That's a friend. Don't make them do it twice.",
       crowdChant: crowdChant(call, "botch"),
     });
+    if (card.cardKey) spendCard(call, card);
     advance(call, 1);
     return;
   }
@@ -1982,6 +1985,7 @@ function playSpot(call: LiveCall, card: SpotCard, you: Wrestler, opp: Wrestler, 
     const mark = broke ? (call.freedom === "leeway" ? " Off the walk-through." : " Off the script.") : "";
     miss(call, why + mark, oppFault);
     if (justBlown) call.pending.push(say(call.pbp, "And now they're blown up."));
+    if (card.cardKey) spendCard(call, card);
     return;
   }
   if (card.limbBonus) call.limbStacks = Math.min(4, (call.limbStacks ?? 0) + 1);
@@ -2005,6 +2009,7 @@ function playSpot(call: LiveCall, card: SpotCard, you: Wrestler, opp: Wrestler, 
   if (stance === "lay-it-in" && (call.productId === "sports" || call.productId === "strong" || call.productId === "hardcore")) bits.push("Snug. This town wanted that.");
   enqueueSpot(call, card.spot, you, opp, rng, withLimb(call, you, act, bits.join(" ")));
   applyFlow(call, card, you, opp, rng);
+  if (card.cardKey) spendCard(call, card);
   advance(call, minutesFor(card.flow));
 }
 
@@ -2163,8 +2168,11 @@ function openBeat(call: LiveCall, you: Wrestler, rng: () => number, opp: Wrestle
   call.instruction = `${clockLine(call)}${script}${wind}`;
   call.instructionFrom = beat?.from || call.callerName;
   applyGrudge(call, act);
-  if (!call.hand || call.handBeat !== call.flowBeat) {
-    call.hand = dealFlow(call, you, opp);
+  if (you.isPlayer) {
+    call.hand = dealFlow(call, you, opp, rng);
+    call.handBeat = call.flowBeat;
+  } else if (!call.hand || call.handBeat !== call.flowBeat) {
+    call.hand = dealFlow(call, you, opp, rng);
     call.handBeat = call.flowBeat;
   }
   const extra = [...limbToggles(call, act), ...craftChoices(call, act), ...pinCraft(call)];
@@ -2453,7 +2461,16 @@ export function chooseStarCall(match: MatchState, id: string, wrestlers: Record<
     }
     return { ...match, call: next, crowd: next.crowd, quality: next.quality };
   }
+  if (id.startsWith("cycle:") && (phase === "perform" || phase === "call" || phase === "choose")) {
+    cycleCard(next, id.slice("cycle:".length), who.you, rng);
+    openBeat(next, who.you, rng, who.opp);
+    return { ...match, call: next, crowd: next.crowd, quality: next.quality };
+  }
   const card = (next.hand ?? []).find((spot) => spot.id === id);
+  if (card && card.playable === false && (phase === "perform" || phase === "call" || phase === "choose")) {
+    openBeat(next, who.you, rng, who.opp);
+    return { ...match, call: next, crowd: next.crowd, quality: next.quality };
+  }
   if (card && (phase === "perform" || phase === "call" || phase === "choose")) {
     playSpot(next, card, who.you, who.opp, rng);
     return { ...match, call: next, crowd: next.crowd, quality: next.quality };

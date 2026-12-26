@@ -1163,6 +1163,9 @@ export interface SpotCard {
   slot?: RingCardSlot;
   blurb?: string;
   cardKey?: string;
+  /** False when the ring is not ready for this card. It stays in hand. */
+  playable?: boolean;
+  lock?: string;
 }
 
 export interface CallChoice {
@@ -1312,10 +1315,16 @@ export interface LiveCall {
   coil?: number;
   /** The limb already paid. */
   stacksPaid?: boolean;
-  /** The four cards for this act. */
+  /** Cards currently in hand. Live the Life draws these from the deck. */
   hand?: SpotCard[];
   /** Cursor the hand was dealt for. */
   handBeat?: number;
+  /** Shuffled card keys still in the deck. */
+  drawPile?: string[];
+  /** Card keys already played this match. */
+  discardPile?: string[];
+  /** Last card played, for the ring animation. */
+  lastPlay?: { title: string; kind?: RingCardKind; flow?: FlowKind; n: number };
   /** A spot just came apart. The next choice is a cover, not the next act. */
   broken?: boolean;
   /** Voltage the break took. A shoot exchange in the right town can put it back. */
@@ -2217,7 +2226,7 @@ export interface BattleSkill {
   needsMomentum?: boolean;
 }
 
-export const SAVE_VERSION = 39;
+export const SAVE_VERSION = 40;
 
 export const NEWS_CAP = 60;
 

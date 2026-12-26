@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { dealFromDeck, ensureRingDeck, starterDeck, writeRingDeck } from "./ring-cards.ts";
+import { HAND_SIZE, cycleCard, dealFromDeck, ensureRingDeck, spendCard, starterDeck, writeRingDeck } from "./ring-cards.ts";
 import type { LiveCall, Wrestler } from "./types.ts";
 
 function worker(partial: Partial<Wrestler> = {}): Wrestler {
@@ -101,34 +101,69 @@ test("a short deck is repaired and a heel does not keep face-only cards", () => 
   assert.ok(deck.finisher.startsWith("fin-"));
 });
 
-test("offense deals from the deck and holds the finisher until the ring is ready", () => {
+function seq(values: number[]) {
+  let i = 0;
+  return () => values[i++ % values.length] ?? 0;
+}
+
+test("the opening hand is a random draw and stays in hand", () => {
   const you = worker();
   ensureRingDeck(you);
-  const early = dealFromDeck(call({ opponentState: "standing", goingHome: false, voltage: 40, elapsedMinutes: 1 }), you);
-  assert.equal(early.length, 4);
-  assert.equal(early.some((card) => card.slot === "finisher"), false);
-  assert.ok(early.some((card) => card.kind === "attack" || card.kind === "defense" || card.kind === "showtime"));
-  const ready = dealFromDeck(call({ opponentState: "dazed", voltage: 80 }), you);
-  assert.equal(ready.some((card) => card.flow === "finisher"), true);
-  assert.equal(ready.find((card) => card.flow === "finisher")?.title, "Shooting Star Press");
+  const first = call({ control: "fifty-fifty" });
+  const hand = dealFromDeck(first, you, seq([0.1, 0.8, 0.3, 0.6, 0.2, 0.9]));
+  assert.ok(hand.length >= HAND_SIZE);
+  assert.ok(hand.some((card) => card.playable));
+  const kept = hand.map((card) => card.cardKey);
+  const played = hand.find((card) => card.playable) ?? hand[0]!;
+  spendCard(first, played);
+  const next = dealFromDeck(first, you, seq([0.4, 0.2]));
+  assert.ok(next.length >= HAND_SIZE);
+  assert.equal(next.filter((card) => kept.includes(card.cardKey) && card.cardKey !== played.cardKey).length, kept.length - 1);
+  assert.equal(first.discardPile?.includes(played.cardKey!), true);
 });
 
-test("selling deals defense and face showtime", () => {
+test("a finisher can sit in hand and stays locked until the ring is ready", () => {
   const you = worker();
   ensureRingDeck(you);
-  const hand = dealFromDeck(call({ control: "opponent", fire: 20 }), you);
-  assert.equal(hand.length, 4);
-  assert.ok(hand.some((card) => card.kind === "defense"));
+  const live = call({ control: "you", opponentState: "standing", goingHome: false, voltage: 20, elapsedMinutes: 1 });
+  live.drawPile = ["fin-named", "collar", "snapmare", "irish", "clothesline", "feed"];
+  live.discardPile = [];
+  live.hand = [];
+  const hand = dealFromDeck(live, you, () => 0);
+  const finisher = hand.find((card) => card.cardKey === "fin-named");
+  assert.ok(finisher);
+  assert.equal(finisher?.playable, false);
+  live.goingHome = true;
+  live.opponentState = "dazed";
+  const ready = dealFromDeck(live, you, () => 0);
+  assert.equal(ready.find((card) => card.cardKey === "fin-named")?.playable, true);
+  assert.equal(ready.find((card) => card.cardKey === "fin-named")?.title, "Shooting Star Press");
 });
 
-test("a benched card is not dealt", () => {
+test("a benched card is never drawn", () => {
   const you = worker({ style: "allrounder" });
   const deck = starterDeck(you);
-  assert.equal(deck.basic.includes("armdrag"), true);
   you.ringDeck = { ...deck, basic: deck.basic.map((id) => (id === "armdrag" ? "corner-whip" : id)) };
-  const hand = dealFromDeck(call({ control: "fifty-fifty" }), you);
-  assert.equal(hand.some((card) => card.cardKey === "armdrag"), false);
-  assert.ok(hand.every((card) => card.cardKey && [...you.ringDeck!.basic, ...you.ringDeck!.signatures, you.ringDeck!.finisher].includes(card.cardKey)));
+  const live = call({ control: "fifty-fifty" });
+  const seen = new Set<string>();
+  for (let n = 0; n < 8; n++) {
+    const hand = dealFromDeck(live, you, seq([0.2, 0.7, 0.4, 0.9, 0.1]));
+    for (const card of hand) seen.add(card.cardKey ?? "");
+    const locked = hand.find((card) => !card.playable);
+    if (locked) cycleCard(live, locked.id, you, () => 0.3);
+  }
+  assert.equal(seen.has("armdrag"), false);
+});
+
+test("a hand with nothing playable draws until a card fits", () => {
+  const you = worker();
+  ensureRingDeck(you);
+  const live = call({ control: "opponent", fire: 10 });
+  live.drawPile = ["snapmare", "irish", "clothesline", "feed", "collar", "bump", "sell", "cover-up"];
+  live.discardPile = [];
+  live.hand = [];
+  const hand = dealFromDeck(live, you, () => 0);
+  assert.ok(hand.some((card) => card.playable));
 });
 
 test("writeRingDeck refuses a deck under the basic minimum", () => {

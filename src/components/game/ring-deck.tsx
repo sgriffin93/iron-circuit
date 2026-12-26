@@ -79,7 +79,7 @@ export function RingDeckPanel({ you }: { you: Wrestler }) {
       <Panel>
         <p className="text-xs uppercase tracking-widest text-subtle">The collection</p>
         <p className="mt-2 text-sm text-fg">
-          Live the Life matches deal from this deck. Attacks, showtime, and defense. The booker still decides who goes over.
+          Live the Life matches shuffle this deck and draw a hand. Attacks, showtime, and defense. The booker still decides who goes over.
         </p>
         <p className="mt-2 text-sm text-muted">
           Basic {deck.basic.length}/{BASIC_MAX}. Signatures {deck.signatures.length}/{SIGNATURE_MAX}. One finisher. A finisher before the ring is ready is a near-fall.

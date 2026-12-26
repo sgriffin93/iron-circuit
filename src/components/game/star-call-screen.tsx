@@ -8,6 +8,7 @@ import { matchRatingLabel } from "@/lib/game/combat";
 import type { CallChoice, ExecutionStance, LiveCall, MatchState, RingAct, SpotCard, Wrestler } from "@/lib/game/types";
 import { LINE_LABEL } from "@/lib/game/superstar";
 import { voltageWord } from "@/lib/game/star-call";
+import { MoveStage } from "@/components/game/move-stage";
 import { cn } from "@/lib/utils";
 import { useGameStore } from "@/store/game-store";
 
@@ -291,7 +292,7 @@ function RingBoard({ call, you, opp, stacks, chemLabel }: { call: LiveCall; you:
         </p>
         <p className={cn("text-right text-[10px] uppercase tracking-widest", call.goingHome ? "fire-ready" : "text-muted")}>{phaseCall(call)}</p>
       </div>
-      <div className="relative mt-1 aspect-[320/168] w-full rounded-md border border-border bg-[#120f0c]">
+      <div className="ring-board relative mt-1 aspect-[320/168] w-full rounded-md border border-border bg-[#120f0c]">
         <svg viewBox="0 0 320 168" className="h-full w-full" aria-hidden>
           <rect width="320" height="168" fill="#120f0c" />
           <rect x="36" y="28" width="248" height="118" rx="3" fill="#241e18" />
@@ -419,45 +420,37 @@ function PinModal({ call, choices, onPick }: { call: LiveCall; choices: CallChoi
   );
 }
 
-function SpotCardButton({ card, call, you, onPick }: { card: SpotCard; call: LiveCall; you: Wrestler; onPick: (id: string) => void }) {
+function HandCard({
+  card,
+  call,
+  you,
+  picked,
+  onPick,
+}: {
+  card: SpotCard;
+  call: LiveCall;
+  you: Wrestler;
+  picked: boolean;
+  onPick: (id: string) => void;
+}) {
   const math = cardMath(call, card, you);
-  const control = call.control || "fifty-fifty";
-  const selling = control === "opponent";
-  const dazedFinish =
-    call.opponentState === "dazed" && (card.flow === "finisher" || card.flow === "signature" || card.flow === "payoff-dazed");
-  const gold = Boolean(card.called) || Boolean(card.hot);
-  const sellTag =
-    card.flow === "bump" ? "Bump" : card.flow === "sell-limb" ? "Sell" : card.flow === "hope" ? "Hope" : card.flow === "fire-up" ? "Reversal" : card.flow === "no-sell" ? "No-sell" : null;
-  const tag = dazedFinish ? "Finish" : card.called ? "Scripted" : selling && sellTag ? sellTag : card.hot ? "★ Combo" : "Audible";
-  const gained = fireNote(card.flow);
+  const locked = card.playable === false;
   return (
     <button
       type="button"
       onClick={() => onPick(card.id)}
-      className={cn(
-        "flex min-h-28 flex-col rounded-md border p-2 text-left",
-        dazedFinish && "border-2 border-belt bg-[linear-gradient(165deg,#4a2420_0%,#1c1814_58%,#2c2614_100%)]",
-        !dazedFinish && gold && "border-belt bg-raised",
-        !dazedFinish && !gold && selling && "border-danger/80 bg-surface",
-        !dazedFinish && !gold && !selling && "border-border bg-surface",
-      )}
+      className={cn("hand-card", card.kind, picked && "picked", locked && "locked")}
+      aria-pressed={picked}
     >
-      <span className="flex items-start justify-between gap-1">
-        <span className="text-[10px] uppercase tracking-widest text-subtle">
-          {card.kind ? `${card.kind}${card.subtype && card.subtype !== "standard" ? ` · ${card.subtype}` : ""}` : CAT_TAG[card.category]}
-        </span>
-        <span className={cn("text-[10px] uppercase tracking-widest", dazedFinish || gold ? "text-belt" : selling ? "text-danger" : "text-muted")}>{tag}</span>
+      <span className="absolute left-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-belt text-[10px] text-bg">
+        {math.wind > 0 ? math.wind : 0}
       </span>
-      <span className="poster mt-1 text-sm leading-tight text-fg">{card.title}</span>
-      {card.blurb ? <span className="mt-1 text-[11px] leading-snug text-muted">{card.blurb}</span> : null}
-      {dazedFinish ? <span className="mt-1 text-[10px] uppercase tracking-widest text-belt">Championship frame. They're dazed.</span> : null}
-      {card.hot && control === "you" && !dazedFinish ? <span className="mt-1 text-[10px] uppercase tracking-widest text-belt">★ Combo / setup match</span> : null}
-      <span className="mt-auto flex flex-wrap gap-1 pt-2 text-[10px] uppercase tracking-wide text-muted">
-        <span className="rounded-sm bg-inset px-1 py-0.5">{math.wind > 0 ? `Gas -${math.wind}` : math.wind < 0 ? `Gas +${-math.wind}` : "Gas even"}</span>
-        <span className="rounded-sm bg-inset px-1 py-0.5">Voltage {math.volt >= 0 ? "+" : ""}{math.volt}</span>
-        <span className="rounded-sm bg-inset px-1 py-0.5">Botch {Math.round(math.botch * 100)}%</span>
-        {gained ? <span className="rounded-sm bg-inset px-1 py-0.5 text-accent">{gained}</span> : null}
-        {card.limbBonus ? <span className="rounded-sm bg-inset px-1 py-0.5 text-belt">{card.flow === "payoff-limb" ? "Limb +2" : "Limb +1"}</span> : null}
+      <span className="block px-1 pt-6 text-[8px] uppercase tracking-widest text-subtle">{card.kind ?? CAT_TAG[card.category]}</span>
+      <span className="poster mt-1 block px-1 text-[11px] leading-tight text-fg">{card.title}</span>
+      <span className="absolute inset-x-1 bottom-1 text-[8px] uppercase tracking-wide text-muted">
+        V {math.volt >= 0 ? "+" : ""}
+        {math.volt}
+        {locked ? " · locked" : ""}
       </span>
     </button>
   );
@@ -470,6 +463,8 @@ export function StarCallScreen({ match, you, opp }: { match: MatchState; you: Wr
   const choose = useGameStore((s) => s.chooseStarCall);
   const finishMatch = useGameStore((s) => s.finishMatch);
   const scroller = useRef<HTMLDivElement>(null);
+  const [picked, setPicked] = useState<string | null>(null);
+  const [staging, setStaging] = useState<SpotCard | null>(null);
 
   useEffect(() => {
     unlockAudio();
@@ -487,6 +482,10 @@ export function StarCallScreen({ match, you, opp }: { match: MatchState; you: Wr
     if (el) el.scrollTop = el.scrollHeight;
   }, [call?.revealed.length, call?.phase]);
 
+  useEffect(() => {
+    setPicked(null);
+  }, [call?.flowBeat, call?.handBeat]);
+
   if (!call) return null;
 
   const choosing = call.phase === "choose" || call.phase === "improv" || call.phase === "perform" || call.phase === "call" || call.phase === "fix" || call.phase === "finish";
@@ -497,6 +496,8 @@ export function StarCallScreen({ match, you, opp }: { match: MatchState; you: Wr
   const stances = call.choices.filter((choice) => choice.tone === "stance");
   const cards = call.hand ?? [];
   const showingCards = call.choices.some((choice) => choice.tone === "card");
+  const selected = cards.find((card) => card.id === picked) ?? null;
+  const selectedMath = selected ? cardMath(call, selected, you) : null;
   const broken = call.choices.filter((choice) => choice.tone === "broken");
   const limbs = call.choices.filter((choice) => choice.tone === "limb");
   const crafts = call.choices.filter((choice) => choice.tone === "craft");
@@ -596,7 +597,8 @@ export function StarCallScreen({ match, you, opp }: { match: MatchState; you: Wr
         )}
       </div>
 
-      <div className="dock-safe shrink-0 max-h-[40dvh] space-y-2 overflow-y-auto border-t border-border bg-inset px-3 py-2">
+      {staging ? <MoveStage card={staging} you={you} opp={opp} selling={call.control === "opponent"} /> : null}
+      <div className="dock-safe match-dock shrink-0 max-h-[52dvh] space-y-2 overflow-y-auto border-t border-border bg-inset px-3 py-2">
         <ComboBanner chain={call.comboChain ?? []} />
         {call.instruction ? <p className="text-xs text-muted">{call.instruction}</p> : null}
         {call.phase === "talking" && !match.over ? <p className="text-[10px] uppercase tracking-widest text-subtle">They're calling it.</p> : null}
@@ -637,11 +639,63 @@ export function StarCallScreen({ match, you, opp }: { match: MatchState; you: Wr
                 Opponent on offense: {attackLine(call, opp)} — How do you sell it?
               </p>
             ) : null}
-            <div className="grid grid-cols-2 gap-1.5">
+            <div className="flex items-center justify-between text-[10px] uppercase tracking-widest text-subtle">
+              <span>Hand {cards.length}</span>
+              <span>Deck {call.drawPile?.length ?? 0} · Discard {call.discardPile?.length ?? 0}</span>
+            </div>
+            <div className="hand-fan">
               {cards.map((card) => (
-                <SpotCardButton key={card.id} card={card} call={call} you={you} onPick={choose} />
+                <HandCard key={card.id} card={card} call={call} you={you} picked={picked === card.id} onPick={setPicked} />
               ))}
             </div>
+            {selected && selectedMath ? (
+              <div className="sticky bottom-0 rounded-md border border-border bg-surface p-2">
+                <p className="poster text-sm leading-tight">{selected.title}</p>
+                <p className="mt-1 hidden text-[10px] uppercase tracking-widest text-subtle sm:block">
+                  Gas {selectedMath.wind} · Voltage {selectedMath.volt >= 0 ? "+" : ""}
+                  {selectedMath.volt} · Botch {Math.round(selectedMath.botch * 100)}%
+                </p>
+                {selected.playable === false ? <p className="mt-1 text-xs text-warn">{selected.lock}</p> : null}
+                <div className="mt-1 flex gap-2">
+                  {selected.playable === false ? (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="w-full"
+                      onClick={() => {
+                        choose(`cycle:${selected.id}`);
+                        setPicked(null);
+                      }}
+                    >
+                      Discard and draw
+                    </Button>
+                  ) : (
+                    <Button
+                      size="sm"
+                      className="w-full"
+                      disabled={Boolean(staging)}
+                      onClick={() => {
+                        const id = selected.id;
+                        setStaging(selected);
+                        window.setTimeout(() => {
+                          choose(id);
+                          setStaging(null);
+                          setPicked(null);
+                        }, 1100);
+                      }}
+                    >
+                      Play {selected.title}
+                    </Button>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <p className="text-center text-[10px] uppercase tracking-widest text-subtle">
+                {cards.length && cards.every((card) => card.playable === false)
+                  ? "Nothing in hand fits. Tap a card and discard it."
+                  : "Tap a card in your hand."}
+              </p>
+            )}
           </div>
         ) : null}
         {choosing && limbs.length ? (
