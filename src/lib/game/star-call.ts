@@ -2,6 +2,7 @@ import { clamp, irand } from "./rng";
 import { ROLE_META, crewOf, staffWithRole } from "./staff";
 import { productOf } from "./product";
 import { cycleCard, dealFromDeck, ensureRingDeck, spendCard } from "./ring-cards";
+import { comboFor } from "./key-talent";
 import { voiceOf } from "./voices";
 import type {
   GameSave,
@@ -782,6 +783,8 @@ function kept(call: LiveCall) {
     opponentState: keptState(call),
     fire: call.fire ?? 0,
     comboChain: (call.comboChain ?? []).slice(),
+    comboKeys: (call.comboKeys ?? []).slice(),
+    wentIntoBusiness: Boolean(call.wentIntoBusiness),
     pinAttempt: call.pinAttempt ? { ...call.pinAttempt } : undefined,
     freeWind: call.freeWind ?? 0,
     flowBeat: call.flowBeat ?? 0,
@@ -1239,7 +1242,15 @@ function timeLeft(call: LiveCall) {
   return (call.elapsedMinutes ?? 0) + 0.01 < (call.bookedMinutes ?? call.minutes ?? 10);
 }
 
-function chainMove(call: LiveCall, title: string) {
+function chainMove(call: LiveCall, title: string, cardKey?: string) {
+  const keys = [...(call.comboKeys ?? []), cardKey ?? ""];
+  const named = comboFor(keys[keys.length - 2], keys[keys.length - 1]);
+  if (named) {
+    call.voltage = clamp((call.voltage ?? 0) + 10, 0, 100);
+    call.crowd = clamp(call.crowd + 5, 8, 99);
+    call.pending.push(say(call.pbp, `${named.comboName}. That's ${named.ringName}'s sequence.`));
+  }
+  call.comboKeys = keys.slice(-2);
   const chain = [...(call.comboChain ?? []), title];
   if (chain.length >= 3) {
     call.voltage = clamp((call.voltage ?? 0) + 8, 0, 100);
@@ -1381,7 +1392,7 @@ function applyFlow(call: LiveCall, card: SpotCard, you: Wrestler, opp: Wrestler,
   const flow = card.flow;
   if (!flow) return;
   const big = Boolean(call.goingHome) || call.beats[call.cursor]?.act === "false" || (call.voltage ?? 0) >= 80;
-  if (offenseFlow(flow)) chainMove(call, card.title);
+  if (offenseFlow(flow)) chainMove(call, card.title, card.cardKey);
   if (flow === "setup-mat") {
     call.position = "center";
     call.opponentState = "grounded";
@@ -1905,6 +1916,7 @@ function playSpot(call: LiveCall, card: SpotCard, you: Wrestler, opp: Wrestler, 
   if (business) q -= 5;
   call.quality = clamp(call.quality + q, 8, 96);
   if (business) {
+    call.wentIntoBusiness = true;
     bumpHeat(call, "nuclear");
     call.boysDelta += 5;
     call.conduct -= 1;
@@ -2343,6 +2355,7 @@ export function chooseStarCall(match: MatchState, id: string, wrestlers: Record<
       business();
     } else if (id === "shoot" && canShoot) {
       next.finishCall = "shoot";
+      next.wentIntoBusiness = true;
       bumpHeat(next, "nuclear");
       next.pending.push(say(next.pbp, "They would not go down. That's a shoot finish."));
     } else business();

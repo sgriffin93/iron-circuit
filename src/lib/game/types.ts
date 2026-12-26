@@ -1,4 +1,5 @@
 export type Alignment = "face" | "heel" | "tweener";
+export type CardArchetype = "technician" | "powerhouse" | "highflyer" | "brawler" | "showman" | "monster" | "lucha";
 export type Style =
   | "powerhouse"
   | "technician"
@@ -594,6 +595,12 @@ export interface Wrestler {
   signatureMove?: string;
   /** Live the Life only. The cards this wrestler takes into a match. */
   ringDeck?: RingDeck;
+  /** Card-game archetype. Assigned to every wrestler. */
+  cardArchetype?: CardArchetype;
+  /** A billed name with a unique deck, art, and combo. */
+  keyTalent?: boolean;
+  /** Cards this worker owns. Live the Life collection. */
+  ownedCardIds?: string[];
   /** Active worker this one is kin to. Superstar only. */
   parentWorkerId?: string;
   /** Companies, belts, awards. Grows as the career does. */
@@ -868,6 +875,8 @@ export interface StarDebrief {
   office: string;
   officeRole: string;
   officeLine: string;
+  creditsEarned?: number;
+  karmaDelta?: number;
 }
 
 export type StarFeudPhase = "spark" | "build" | "go-home" | "blowoff";
@@ -961,6 +970,11 @@ export interface StarFile {
   leakBoost?: number;
   /** Last match, not the last promo. The sheets ask. */
   lastQuality?: number;
+  /** Pack currency. Earned by following the sheet. */
+  credits?: number;
+  /** -100 to 100. Going into business for yourself spends it. */
+  karma?: number;
+  packsOpened?: number;
   /** One bell. Set when the sheet changes and you call it in the ring. */
   ringFreedom?: StarFreedom;
 }
@@ -1345,6 +1359,10 @@ export interface LiveCall {
   fire?: number;
   /** Connected moves in this run. Three is a voltage burst. */
   comboChain?: string[];
+  /** Card keys in the current combo, for named key-talent sequences. */
+  comboKeys?: string[];
+  /** You called a finish the sheet did not give you. */
+  wentIntoBusiness?: boolean;
   /** A cover or a hold is live. The match is not over until the count is. */
   pinAttempt?: PinAttempt;
   /** Next offense spots don't spend gas. Set by firing up. */
@@ -2226,7 +2244,7 @@ export interface BattleSkill {
   needsMomentum?: boolean;
 }
 
-export const SAVE_VERSION = 40;
+export const SAVE_VERSION = 41;
 
 export const NEWS_CAP = 60;
 

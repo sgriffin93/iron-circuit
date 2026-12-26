@@ -9,6 +9,8 @@ import type { CallChoice, ExecutionStance, LiveCall, MatchState, RingAct, SpotCa
 import { LINE_LABEL } from "@/lib/game/superstar";
 import { voltageWord } from "@/lib/game/star-call";
 import { MoveStage } from "@/components/game/move-stage";
+import { CardArt } from "@/components/game/card-art";
+import { archetypeLabel, archetypeOf, keyTalent } from "@/lib/game/key-talent";
 import { cn } from "@/lib/utils";
 import { useGameStore } from "@/store/game-store";
 
@@ -319,7 +321,7 @@ function RingBoard({ call, you, opp, stacks, chemLabel }: { call: LiveCall; you:
       <div className="mt-1 flex items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="truncate text-[10px] uppercase tracking-widest text-fg">{you.ringName}</p>
-          <p className="truncate text-[9px] uppercase tracking-widest text-muted">{alignPill(you.alignment)} · {stylePill(you.style)}</p>
+          <p className="truncate text-[9px] uppercase tracking-widest text-muted">{alignPill(you.alignment)} · {archetypeLabel(archetypeOf(you))}</p>
         </div>
         <div className="shrink-0 text-center">
           <p className={cn("text-[10px] uppercase tracking-widest", control === "opponent" ? "text-danger" : control === "you" ? "text-belt" : "text-muted")}>{controlWord(call)}</p>
@@ -332,7 +334,10 @@ function RingBoard({ call, you, opp, stacks, chemLabel }: { call: LiveCall; you:
         </div>
         <div className="min-w-0 text-right">
           <p className="truncate text-[10px] uppercase tracking-widest text-fg">{opp.ringName}</p>
-          <p className="truncate text-[9px] uppercase tracking-widest text-muted">{alignPill(opp.alignment)} · {stylePill(opp.style)}</p>
+          <p className="truncate text-[9px] uppercase tracking-widest text-muted">
+            {alignPill(opp.alignment)} · {archetypeLabel(archetypeOf(opp))}
+            {keyTalent(opp.id) ? ` · ${keyTalent(opp.id)!.comboName}` : ""}
+          </p>
         </div>
       </div>
     </div>
@@ -445,8 +450,8 @@ function HandCard({
       <span className="absolute left-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-belt text-[10px] text-bg">
         {math.wind > 0 ? math.wind : 0}
       </span>
-      <span className="block px-1 pt-6 text-[8px] uppercase tracking-widest text-subtle">{card.kind ?? CAT_TAG[card.category]}</span>
-      <span className="poster mt-1 block px-1 text-[11px] leading-tight text-fg">{card.title}</span>
+      <CardArt cardKey={card.cardKey} className="hand-art" />
+      <span className="poster mt-1 block px-1 text-[10px] leading-tight text-fg">{card.title}</span>
       <span className="absolute inset-x-1 bottom-1 text-[8px] uppercase tracking-wide text-muted">
         V {math.volt >= 0 ? "+" : ""}
         {math.volt}
@@ -639,9 +644,11 @@ export function StarCallScreen({ match, you, opp }: { match: MatchState; you: Wr
                 Opponent on offense: {attackLine(call, opp)} — How do you sell it?
               </p>
             ) : null}
-            <div className="flex items-center justify-between text-[10px] uppercase tracking-widest text-subtle">
+            <div className="flex flex-wrap items-center justify-between gap-x-2 text-[10px] uppercase tracking-widest text-subtle">
               <span>Hand {cards.length}</span>
-              <span>Deck {call.drawPile?.length ?? 0} · Discard {call.discardPile?.length ?? 0}</span>
+              <span>
+                Deck {call.drawPile?.length ?? 0} · Disc {call.discardPile?.length ?? 0}
+              </span>
             </div>
             <div className="hand-fan">
               {cards.map((card) => (

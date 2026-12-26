@@ -9,6 +9,7 @@ import type {
   Style,
   Wrestler,
 } from "./types";
+import { KEY_TALENT } from "./key-talent.ts";
 
 export type RingSlot = "basic" | "signature" | "finisher";
 export type RingKind = "attack" | "showtime" | "defense";
@@ -546,6 +547,42 @@ export const RING_CARDS: RingCardDef[] = [
   },
 ];
 
+for (const row of KEY_TALENT) {
+  RING_CARDS.push(
+    {
+      id: row.signatureId,
+      title: row.signature,
+      blurb: `${row.ringName}'s signature. ${row.comboName} pays when it follows ${row.combo[0]}.`,
+      slot: "signature",
+      kind: "attack",
+      subtype: "momentum",
+      flow: "signature",
+      category: "signature",
+      spot: "signature",
+      wind: 10,
+      volt: 10,
+      botch: 0.1,
+      when: "you",
+    },
+    {
+      id: row.finisherId,
+      title: row.finisher,
+      blurb: `${row.ringName}'s finish.`,
+      slot: "finisher",
+      kind: "attack",
+      subtype: "high-risk",
+      flow: "finisher",
+      category: "signature",
+      spot: "signature",
+      wind: 12,
+      volt: 13,
+      botch: 0.12,
+      when: "you",
+      needs: "going-home",
+    },
+  );
+}
+
 const BY_ID = new Map(RING_CARDS.map((card) => [card.id, card]));
 
 export function cardById(id: string) {
@@ -563,7 +600,10 @@ function fitsAlign(card: RingCardDef, alignment: Alignment) {
 }
 
 export function ownedCards(you: Wrestler) {
-  return RING_CARDS.filter((card) => fitsStyle(card, you.style) && fitsAlign(card, you.alignment));
+  const legal = RING_CARDS.filter((card) => fitsStyle(card, you.style) && fitsAlign(card, you.alignment));
+  if (!you.ownedCardIds?.length) return legal;
+  const owned = new Set(you.ownedCardIds);
+  return RING_CARDS.filter((card) => owned.has(card.id));
 }
 
 export function starterDeck(you: Wrestler): RingDeck {
@@ -597,7 +637,9 @@ export function starterDeck(you: Wrestler): RingDeck {
 }
 
 export function ensureRingDeck(you: Wrestler) {
-  const owned = new Set(ownedCards(you).map((card) => card.id));
+  const owned = new Set(
+    (you.ownedCardIds?.length ? you.ownedCardIds : ownedCards(you).map((card) => card.id)).filter((id) => cardById(id)),
+  );
   const starter = starterDeck(you);
   const raw = you.ringDeck;
   const basic = (raw?.basic ?? []).filter((id) => owned.has(id) && cardById(id)?.slot === "basic");

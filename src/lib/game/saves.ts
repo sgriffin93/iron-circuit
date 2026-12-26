@@ -17,6 +17,8 @@ import { hydrateAngleAims } from "./promo";
 import { hydrateCombat } from "./combat-sports";
 import { hydrateHappenings } from "./happenings";
 import { ensureRingDeck } from "./ring-cards";
+import { ensureCollection } from "./card-packs";
+import { archetypeOf, keyDeck, keyTalent } from "./key-talent";
 import type { GameSave, PlayerRole } from "./types";
 import { SAVE_VERSION } from "./types";
 import { emptySave, injectWorld } from "./world";
@@ -184,9 +186,18 @@ export function reviveSave(raw: GameSave): GameSave {
     assignMissingPortraits(next.wrestlers);
     for (const w of Object.values(next.wrestlers)) {
       if (w.catchphrase === undefined) w.catchphrase = phraseFor(w.id);
+      w.cardArchetype = archetypeOf(w);
+      const key = keyTalent(w.id);
+      if (key) {
+        w.keyTalent = true;
+        w.cardArchetype = key.archetype;
+        if (!w.ringDeck?.signatures?.includes(key.signatureId)) w.ringDeck = keyDeck(key);
+      }
     }
     if (next.mode === "superstar" && next.playerId && next.wrestlers[next.playerId]) {
-      ensureRingDeck(next.wrestlers[next.playerId]);
+      const you = next.wrestlers[next.playerId]!;
+      if (next.star) ensureCollection(you, next.star, false);
+      ensureRingDeck(you);
     }
   }
   next.staff = mergeStaff(next.staff);

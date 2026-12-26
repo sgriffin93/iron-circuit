@@ -9,6 +9,8 @@ import { chance, clamp, freshSeed, irand, pick, uid } from "./rng";
 import { activeLean, companyPencil, HABITS, INDIE_CIRCUIT, overwriteLine, pitchBar, pitchFit, productOf, productVerdict, starDate, tentpoleNow } from "./product";
 import { ROLE_META, staffWithRole } from "./staff";
 import { ensureRingDeck } from "./ring-cards";
+import { ensureCollection, settleMatchPurse } from "./card-packs";
+import { archetypeOf } from "./key-talent";
 import { buildLivePromo, buildStarCall } from "./star-call";
 import { draftOdds, faceById, gymById, promoFull, startingShape } from "./star-create";
 import { createBookerGame } from "./world";
@@ -180,6 +182,8 @@ export function starOf(s: GameSave): StarFile {
   if (star.paper === undefined) star.paper = null;
   if (star.debrief === undefined) star.debrief = null;
   if (star.feud === undefined) star.feud = null;
+  if (star.credits == null) star.credits = 40;
+  if (star.karma == null) star.karma = 0;
   if (!star.relations) star.relations = {};
   if (star.faction === undefined) star.faction = null;
   if (star.factionOffer === undefined) star.factionOffer = null;
@@ -697,6 +701,9 @@ export function createSuperstarGame(draft: StarDraft, seed = freshSeed()): GameS
     gymId: gym.id,
     parentWorkerId: draft.parentId || undefined,
   } as Wrestler;
+  s.star = emptyStar();
+  ensureCollection(you, s.star, true);
+  you.cardArchetype = archetypeOf(you);
   ensureRingDeck(you);
   s.wrestlers[you.id] = you;
   s.mode = "superstar";
@@ -707,7 +714,6 @@ export function createSuperstarGame(draft: StarDraft, seed = freshSeed()): GameS
   s.schoolProgress = 0;
   s.schoolGraduated = false;
   s.role = "booker";
-  s.star = emptyStar();
   s.phase = "school";
   const parent = draft.parentId ? s.wrestlers[draft.parentId] : null;
   let drafted = false;
@@ -2254,6 +2260,12 @@ export function finishStarPromo(s: GameSave) {
   you.experience += 2;
   s.money += Math.max(0, match.payday);
   star.trust = clamp(star.trust + live.trustDelta, 0, 100);
+  const promoPurse = settleMatchPurse(star, {
+    trustDelta: live.trustDelta,
+    quality,
+    finishCall: live.scriptFollowed ? "business" : "audible",
+    wentIntoBusiness: live.button === "shoot" && !live.scriptFollowed,
+  });
   if (live.boysDelta) star.boys = clamp((star.boys ?? 0) + live.boysDelta, 0, 100);
   if (!booking.assigned) star.indieDates += 1;
   if (opp && life !== "school") {
@@ -2301,7 +2313,9 @@ export function finishStarPromo(s: GameSave) {
     agentLine,
     office: office.name,
     officeRole: office.role,
-    officeLine
+    officeLine,
+    creditsEarned: promoPurse.credits,
+    karmaDelta: promoPurse.karma,
   };
   star.debrief = debrief;
   star.booking = null;
@@ -2454,6 +2468,13 @@ export function finishStarMatch(s: GameSave) {
   if (finishCall === "protect" && life !== "school") trust -= 3;
   if (match.call?.trustDelta) trust += match.call.trustDelta;
   if (match.call?.taped) trust += 6;
+  star.trust = clamp(star.trust + trust, 0, 100);
+  const purse = settleMatchPurse(star, {
+    trustDelta: trust,
+    quality: match.quality,
+    finishCall,
+    wentIntoBusiness: Boolean(match.call?.wentIntoBusiness) || finishCall === "shoot",
+  });
   const hitFinish =
   !booking || booking.ask === "talk" ?
   true :
@@ -2486,7 +2507,6 @@ export function finishStarMatch(s: GameSave) {
       lead.bond = clamp(lead.bond + 10, -100, 100);
     }
   }
-  star.trust = clamp(star.trust + trust, 0, 100);
   let boys = match.call?.boysDelta ?? 0;
   if (match.call?.covered) boys -= 4;
   if ((match.call?.conduct ?? 0) >= 2) boys -= 2;
@@ -2613,7 +2633,9 @@ export function finishStarMatch(s: GameSave) {
     agentLine,
     office: office.name,
     officeRole: office.role,
-    officeLine
+    officeLine,
+    creditsEarned: purse.credits,
+    karmaDelta: purse.karma,
   };
   star.debrief = debrief;
   star.booking = null;

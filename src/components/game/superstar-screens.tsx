@@ -992,6 +992,12 @@ function Debrief() {
           {note.opponent} · {note.finish}
           {note.payday ? ` · ${formatMoney(note.payday)}` : " · gym rates"}
         </p>
+        {note.creditsEarned != null ? (
+          <p className="mt-2 text-sm text-fg">
+            Credits +{note.creditsEarned}. Karma {note.karmaDelta && note.karmaDelta > 0 ? "+" : ""}
+            {note.karmaDelta ?? 0}.
+          </p>
+        ) : null}
       </Panel>
       <Panel>
         <p className="text-xs uppercase tracking-widest text-subtle">{note.agentRole} · Gorilla</p>
@@ -1606,7 +1612,7 @@ function File({ you, freedom }: { you: Wrestler; freedom: StarFreedom }) {
           {you.name} · {you.hometown}
         </p>
         <p className="text-sm text-muted">
-          {you.alignment} · {styleLabel(you.style)} · age {you.age}
+          {you.alignment} · {styleLabel(you.style)} · {you.cardArchetype ?? you.style} · age {you.age}
           {you.heightIn ? ` · ${heightLabel(you.heightIn)}` : ""}
           {you.weightLb ? ` · ${you.weightLb} lb` : ""}
         </p>
@@ -1632,6 +1638,9 @@ function File({ you, freedom }: { you: Wrestler; freedom: StarFreedom }) {
         <StatBar label="Morale" value={you.morale} tone="fg" />
         <StatBar label="Push / Heat" value={you.momentum} tone="warn" />
         <StatBar label="Office Heat / Booker Trust" value={star.trust} tone={star.trust < 30 ? "danger" : "accent"} />
+        <p className="text-sm text-muted">
+          Credits {star.credits ?? 0}. Karma {star.karma ?? 0}. Going into business for yourself spends karma and cuts the credit purse.
+        </p>
         <p className="text-sm text-muted">
           Locker room heat (the boys): {star.boys ?? 0}.{" "}
           {(star.boys ?? 0) >= 18

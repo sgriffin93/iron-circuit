@@ -140,6 +140,7 @@ import { ensureLegacy } from "@/lib/game/legacy";
 import { ensureProduct, orderHabit, orderPencil, orderProduct } from "@/lib/game/product";
 import { chooseStarCall, tickStarCall, chooseLivePromo } from "@/lib/game/star-call";
 import { writeRingDeck } from "@/lib/game/ring-cards";
+import { openPack } from "@/lib/game/card-packs";
 import {
   createSuperstarGame,
   finishStarMatch,
@@ -290,6 +291,7 @@ interface GameStore extends GameSave {
     },
   ) => void;
   starDeck: (deck: RingDeck) => void;
+  starOpenPack: (id: string) => void;
   starAskCreative: () => void;
   starSign: (id: string) => void;
   starDecline: (id: string) => void;
@@ -426,6 +428,7 @@ const ACTIONS = [
   "starWork",
   "starRewrite",
   "starDeck",
+  "starOpenPack",
   "starAskCreative",
   "starSign",
   "starDecline",
@@ -1376,6 +1379,12 @@ export const useGameStore = create<GameStore>()(
         if (!you) return;
         writeRingDeck(you, deck);
         set({ wrestlers: s.wrestlers });
+      },
+      starOpenPack: (id) => {
+        const s = snapshot(get());
+        if (s.mode !== "superstar" || !s.star) return;
+        openPack(s, id, Math.random);
+        set({ wrestlers: s.wrestlers, star: s.star });
       },
       starAskCreative: () => {
         const s = snapshot(get());

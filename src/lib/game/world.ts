@@ -17,6 +17,7 @@ import { buildCalendar } from "./booking";
 import { morningStories } from "./flavor";
 import { LOCAL_POOL } from "./local-talent";
 import { assignMissingPortraits } from "./portrait";
+import { archetypeOf, keyDeck, keyTalent } from "./key-talent";
 import { applyPlayerToStaff, seedStaff } from "./staff";
 import { seedContract, isDevelopmentalPromo, staggerOpeningPaper } from "./contracts";
 import { seedOfficeCreative } from "./creative";
@@ -284,6 +285,14 @@ export function injectWorld(s: GameSave) {
   const rng = mulberry32((s.seed ?? 1) >>> 0);
   fillLocals(s.wrestlers, s.promotions, rng, (s.seed ?? 1) >>> 0);
   assignMissingPortraits(s.wrestlers);
+  for (const w of Object.values(s.wrestlers)) {
+    w.cardArchetype = archetypeOf(w);
+    const key = keyTalent(w.id);
+    if (!key) continue;
+    w.keyTalent = true;
+    w.cardArchetype = key.archetype;
+    if (!w.ringDeck?.signatures?.includes(key.signatureId)) w.ringDeck = keyDeck(key);
+  }
 
   for (const def of TITLE_DEFS) {
     if (s.titles[def.id]) continue;

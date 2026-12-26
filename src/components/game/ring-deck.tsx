@@ -1,6 +1,8 @@
 import { Button } from "@/components/ui/button";
 import { Panel } from "@/components/game/bits";
-import { BASIC_MAX, BASIC_MIN, SIGNATURE_MAX, ownedCards, starterDeck, type RingCardDef } from "@/lib/game/ring-cards";
+import { BASIC_MAX, BASIC_MIN, SIGNATURE_MAX, cardById, ownedCards, starterDeck, type RingCardDef } from "@/lib/game/ring-cards";
+import { CARD_PACKS, packCost } from "@/lib/game/card-packs";
+import { CardArt } from "@/components/game/card-art";
 import type { RingDeck, Wrestler } from "@/lib/game/types";
 import { useGameStore } from "@/store/game-store";
 
@@ -38,7 +40,10 @@ function CardRow({
       className={`flex w-full flex-col rounded-md border p-3 text-left ${on ? "border-belt bg-raised" : "border-border bg-surface"}`}
     >
       <span className="flex items-start justify-between gap-2">
-        <span className="poster text-sm leading-tight text-fg">{label(card, you)}</span>
+        <span className="flex items-center gap-2">
+          <CardArt cardKey={card.id} className="h-9 w-14 shrink-0" />
+          <span className="poster text-sm leading-tight text-fg">{label(card, you)}</span>
+        </span>
         <span className="text-[10px] uppercase tracking-widest text-subtle">{on ? "In the deck" : "Bench"}</span>
       </span>
       <span className="mt-1 text-xs text-muted">{card.blurb}</span>
@@ -54,8 +59,12 @@ function CardRow({
 
 export function RingDeckPanel({ you }: { you: Wrestler }) {
   const starDeck = useGameStore((s) => s.starDeck);
+  const starOpenPack = useGameStore((s) => s.starOpenPack);
+  const star = useGameStore((s) => s.star);
   const deck = you.ringDeck?.basic?.length ? you.ringDeck : starterDeck(you);
   const owned = ownedCards(you);
+  const karma = star?.karma ?? 0;
+  const credits = star?.credits ?? 0;
 
   function save(next: RingDeck) {
     starDeck(next);
@@ -84,7 +93,29 @@ export function RingDeckPanel({ you }: { you: Wrestler }) {
         <p className="mt-2 text-sm text-muted">
           Basic {deck.basic.length}/{BASIC_MAX}. Signatures {deck.signatures.length}/{SIGNATURE_MAX}. One finisher. A finisher before the ring is ready is a near-fall.
         </p>
+        <p className="mt-2 text-sm text-fg">Credits {credits}. Karma {karma}.</p>
+        <p className="mt-1 text-sm text-muted">Credits come from following the sheet. Going into business for yourself spends karma, and a low karma makes packs cost more.</p>
       </Panel>
+      <section className="space-y-2">
+        <p className="text-xs uppercase tracking-widest text-subtle">Card packs</p>
+        {CARD_PACKS.map((pack) => {
+          const cost = packCost(pack, karma);
+          return (
+            <div key={pack.id} className="rounded-md border border-border bg-surface p-3">
+              <p className="poster text-sm">{pack.name}</p>
+              <p className="mt-1 text-xs text-muted">{pack.blurb}</p>
+              <Button className="mt-2" size="sm" disabled={credits < cost} onClick={() => starOpenPack(pack.id)}>
+                Open for {cost} credits
+              </Button>
+            </div>
+          );
+        })}
+        <p className="text-xs text-muted">Owned {owned.length}. Pulled cards stay in the collection even when they are on the bench.</p>
+        {you.ownedCardIds?.slice(-3).map((id) => {
+          const card = cardById(id);
+          return card ? <p key={id} className="text-xs text-muted">Latest: {card.title}</p> : null;
+        })}
+      </section>
       <section className="space-y-2">
         <p className="text-xs uppercase tracking-widest text-subtle">Basic deck</p>
         {owned

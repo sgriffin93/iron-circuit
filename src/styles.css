@@ -495,16 +495,19 @@ html {
 .hand-fan {
   display: flex;
   align-items: flex-end;
-  justify-content: center;
-  min-height: 9.5rem;
-  padding: 0.4rem 0.2rem 0.2rem;
+  justify-content: flex-start;
+  gap: 0.45rem;
+  min-height: 8.6rem;
+  padding: 0.45rem 0.15rem 0.25rem;
+  overflow-x: auto;
 }
 
 .hand-card {
   position: relative;
-  width: 4.7rem;
-  height: 7.4rem;
-  margin-left: -0.85rem;
+  flex: 0 0 auto;
+  width: 5.15rem;
+  height: 7.6rem;
+  margin-left: 0;
   border: 1px solid #6d5a32;
   border-radius: 0.45rem;
   background: linear-gradient(180deg, #2a241c 0%, #14110e 100%);
@@ -515,8 +518,11 @@ html {
   overflow: hidden;
 }
 
-.hand-card:first-child {
-  margin-left: 0;
+.hand-art {
+  display: block;
+  width: calc(100% - 0.4rem);
+  height: 2.3rem;
+  margin: 1.35rem 0.2rem 0;
 }
 
 .hand-card.picked {
@@ -546,6 +552,7 @@ html {
   .hand-fan {
     min-height: 5.8rem;
     padding-top: 0.15rem;
+    gap: 0.28rem;
   }
   .match-dock {
     padding-bottom: 0.35rem;
@@ -554,9 +561,9 @@ html {
     aspect-ratio: 320 / 118;
   }
   .hand-card {
-    width: 4.15rem;
-    height: 5.6rem;
-    margin-left: -0.35rem;
+    width: 4.25rem;
+    height: 6.8rem;
+    margin-left: 0;
   }
 }
 
