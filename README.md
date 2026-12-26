@@ -1,8 +1,8 @@
 # IRON CIRCUIT
 
-Download the Android APK from this private repository: open [iron-circuit-debug.apk](https://cursor.com/origin/stephon-griffin/iron-circuit) on `main`. The file sits in the repository root.
+Download the Android APK: [iron-circuit-debug.apk](https://github.com/sgriffin93/iron-circuit/raw/main/iron-circuit-debug.apk)
 
-That file is the full phone build. The ring, gym, portraits, posters, and typefaces are packed inside it.
+That file is the full phone build. The ring, gym, portraits, posters, and typefaces are packed inside it. The in-game update checker reads [version.json](https://raw.githubusercontent.com/sgriffin93/iron-circuit/main/version.json).
 
 A wrestling career sim. You are the worker, not the booker. Train, take dates, work the match, and protect the finish.
 
