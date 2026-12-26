@@ -1,5 +1,9 @@
 # IRON CIRCUIT
 
+Download the Android APK from this private repository: open [iron-circuit-debug.apk](https://cursor.com/origin/stephon-griffin/iron-circuit) on `main`. The file sits in the repository root.
+
+That file is the full phone build. The ring, gym, portraits, posters, and typefaces are packed inside it.
+
 A wrestling career sim. You are the worker, not the booker. Train, take dates, work the match, and protect the finish.
 
 This is the playable app. Open it in Cursor and keep building from here. Do not start a new project.
@@ -27,6 +31,8 @@ The phone build is a Capacitor wrap of the same game. It needs Node 22, JDK 21, 
 npm install
 npm run android:apk
 ```
+
+The APK file is `iron-circuit-debug.apk` in the repository root.
 
 A ready debug build is in the repo as `iron-circuit-debug.apk`. A fresh build lands at `android/app/build/outputs/apk/debug/app-debug.apk`. Install it on a phone with USB debugging, or with:
 
