@@ -7,6 +7,7 @@ import { Field, Money, NumberField, ThemeToggle } from "@/components/game/office
 import { WorkerPortrait } from "@/components/game/portrait";
 import { SaveLoadButton } from "@/components/game/save-load";
 import { RingDeckPanel } from "@/components/game/ring-deck";
+import { ShowNight } from "@/components/game/show-night";
 import { UpdateCheck } from "@/components/game/update-check";
 import { dateLabel, formatMoney } from "@/lib/game/booking";
 import { seedCode } from "@/lib/game/rng";
@@ -666,10 +667,16 @@ export function StarDesk() {
   const money = useGameStore((s) => s.money);
   const phase = useGameStore((s) => s.phase);
   const dayPhase = useGameStore((s) => s.dayPhase);
+  const road = useGameStore((s) => s.star?.night ?? null);
   const seed = useGameStore((s) => s.seed);
   const promotions = useGameStore((s) => s.promotions);
   const setScreen = useGameStore((s) => s.setScreen);
   const [tab, setTab] = useState<TabId>("today");
+  const nightStep = road?.step ?? "";
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [day, nightStep, dayPhase]);
 
   if (!you || !star) {
     return (
@@ -726,7 +733,7 @@ export function StarDesk() {
           </Panel>
         ) : null}
 
-        <Sheets />
+        {road ? null : <Sheets />}
 
         <div className="mt-4 flex gap-2 overflow-x-auto pb-1" role="tablist">
           {TABS.map((t) => (
@@ -747,7 +754,7 @@ export function StarDesk() {
         </div>
 
         <div className="mt-4 space-y-4">
-          {tab === "today" ? <TentpoleStrip /> : null}
+          {tab === "today" && !road ? <TentpoleStrip /> : null}
           {tab === "today" ? <Tonight you={you} freedom={freedom} /> : null}
           {tab === "gym" ? <Gym /> : null}
           {tab === "look" ? <Look you={you} freedom={freedom} /> : null}
@@ -784,7 +791,8 @@ function DayBar() {
   const hurtDays = useGameStore((s) => s.wrestlers[s.playerId]?.injuredWeeks ?? 0);
   const morning = useGameStore((s) => s.starMorning);
   const skip = useGameStore((s) => s.starSkipMorning);
-  if (debrief) return null;
+  const road = useGameStore((s) => s.star?.night ?? null);
+  if (debrief || road) return null;
   const night = dayPhase === "pm" || spent;
   const note =
     hurtDays > 0 && booking && !booking.taped
@@ -801,7 +809,7 @@ function DayBar() {
         </Button>
       ) : (
         <Button className="w-full" variant="ghost" onClick={skip}>
-          Skip to tonight
+          {booking ? "Head to the building" : "Stay in tonight"}
         </Button>
       )}
     </div>
@@ -834,7 +842,7 @@ function Morning() {
     life === "school"
       ? "Morning is the gym. Class is weekly."
       : life === "indie"
-        ? "Morning is rent, gear, and a phone call."
+        ? "Weekdays are the shift, the gym, and the phone. The weekend is the road."
         : life === "developmental"
           ? "Morning is class and extra work."
           : "Morning is rehearsal, media, the table.";
@@ -992,6 +1000,15 @@ function Debrief() {
           {note.opponent} · {note.finish}
           {note.payday ? ` · ${formatMoney(note.payday)}` : " · gym rates"}
         </p>
+        {note.town ? (
+          <p className="mt-2 text-sm text-fg">
+            {note.town}
+            {note.miles ? ` · ${note.miles} miles` : ""}
+            {note.merch ? ` · merch ${formatMoney(note.merch)}` : " · the table was quiet"}
+            {note.gas || note.food ? ` · road ${formatMoney((note.gas ?? 0) + (note.food ?? 0))}` : ""}
+            {note.shorted ? ` · shorted ${formatMoney(note.shorted)}` : ""}
+          </p>
+        ) : null}
         {note.creditsEarned != null ? (
           <p className="mt-2 text-sm text-fg">
             Credits +{note.creditsEarned}. Karma {note.karmaDelta && note.karmaDelta > 0 ? "+" : ""}
@@ -1085,6 +1102,10 @@ function Tonight({ you, freedom }: { you: Wrestler; freedom: StarFreedom }) {
   const forced = useGameStore((s) => s.star?.ringFreedom);
   const room = forced ?? freedom;
 
+  const road = useGameStore((s) => s.star?.night ?? null);
+  if (road && (road.step === "merch" || road.step === "payout" || road.step === "cards")) {
+    return <ShowNight you={you} opp={booking?.opponentId ? wrestlers[booking.opponentId] ?? null : null} />;
+  }
   if (debrief) return <Debrief />;
   if (dayPhase !== "pm" && !spent) return <Morning />;
 
@@ -1122,6 +1143,8 @@ function Tonight({ you, freedom }: { you: Wrestler; freedom: StarFreedom }) {
   const canTape = minor && !talking && !booking.taped;
   const where = booking.cardSlot ? SLOT_LABEL[booking.cardSlot] : "";
   const rules = booking.stipulation ? STIP_LABEL[booking.stipulation] : "";
+
+  if (road && taken && !beat && !canTape) return <ShowNight you={you} opp={opp} />;
 
   return (
     <div className="space-y-4">
@@ -1214,31 +1237,8 @@ function Tonight({ you, freedom }: { you: Wrestler; freedom: StarFreedom }) {
             {minor ? "Sit Out (Doctor's Note)" : "Pass"}
           </Button>
         </div>
-      ) : talking ? (
-        <>
-          {brief ? (
-            <Panel>
-              <p className="text-xs uppercase tracking-widest text-subtle">{brief.role}</p>
-              <h2 className="poster mt-1 text-xl">{brief.name}</h2>
-              <p className="mt-2 text-sm text-fg">{brief.line}</p>
-            </Panel>
-          ) : null}
-          <p className="text-sm text-muted">Three beats. The hook, the trade, the button. Refuse before you hit the curtain.</p>
-          <div className="flex gap-2">
-            <Button size="lg" className="poster flex-1 tracking-widest" onClick={mic}>
-              Hit the curtain
-            </Button>
-            {minor ? (
-              <Button size="lg" variant="ghost" onClick={sit}>
-                Sit Out (Doctor's Note)
-              </Button>
-            ) : (
-              <Button size="lg" variant="ghost" onClick={() => work("refuse", null)}>
-                Refuse
-              </Button>
-            )}
-          </div>
-        </>
+      ) : road ? (
+        <ShowNight you={you} opp={opp} />
       ) : (
         <>
           {meeting ? (

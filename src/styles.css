@@ -536,6 +536,92 @@ html {
   opacity: 0.62;
 }
 
+.hand-card.ready {
+  border-color: #d1b06a;
+  box-shadow: 0 0 0 1px #d1b06a;
+}
+
+.hand-card.signature {
+  border-width: 2px;
+}
+
+.hand-card.finisher {
+  border-color: #c45c4a;
+  border-width: 2px;
+}
+
+.ring-drop .ring-board {
+  outline: 2px solid #d1b06a;
+}
+
+.crowd-strip {
+  display: flex;
+  justify-content: center;
+  gap: 0.28rem;
+  margin-top: 0.45rem;
+}
+
+.crowd-head {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 999px;
+  background: #3a342c;
+}
+
+.crowd-head.lit {
+  background: #c4a35a;
+}
+
+.crowd-head.hot {
+  background: #e7f07a;
+}
+
+.venue-scene {
+  position: relative;
+  min-height: 6.2rem;
+  overflow: hidden;
+  border: 1px solid #3a342c;
+  border-radius: 0.6rem;
+  background-color: #14110e;
+  background-size: cover;
+  background-position: center;
+}
+
+.venue-mark {
+  display: block;
+  width: 100%;
+  height: 5.4rem;
+}
+
+.venue-caption {
+  position: absolute;
+  left: 0.7rem;
+  bottom: 0.45rem;
+  font-size: 0.7rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #efece6;
+}
+
+.night-card {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  width: 100%;
+  min-height: 4.5rem;
+  padding: 0.6rem;
+  border: 1px solid #6d5a32;
+  border-radius: 0.6rem;
+  background: #1a1612;
+  text-align: left;
+}
+
+.night-card .hand-art {
+  width: 3.4rem;
+  height: 2.4rem;
+  margin: 0;
+}
+
 .hand-card.attack {
   border-color: #8d3a32;
 }

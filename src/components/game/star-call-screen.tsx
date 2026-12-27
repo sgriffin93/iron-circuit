@@ -7,7 +7,7 @@ import { playBell, unlockAudio } from "@/components/game/audio";
 import { matchRatingLabel } from "@/lib/game/combat";
 import type { CallChoice, ExecutionStance, LiveCall, MatchState, RingAct, SpotCard, Wrestler } from "@/lib/game/types";
 import { LINE_LABEL } from "@/lib/game/superstar";
-import { voltageWord } from "@/lib/game/star-call";
+import { beatJob, opponentIntent, voltageWord } from "@/lib/game/star-call";
 import { MoveStage } from "@/components/game/move-stage";
 import { CardArt } from "@/components/game/card-art";
 import { archetypeLabel, archetypeOf, keyTalent } from "@/lib/game/key-talent";
@@ -344,6 +344,17 @@ function RingBoard({ call, you, opp, stacks, chemLabel }: { call: LiveCall; you:
   );
 }
 
+function CrowdStrip({ voltage }: { voltage: number }) {
+  const lit = Math.round(clamp(voltage, 0, 100) / 10);
+  return (
+    <div className="crowd-strip" aria-label={`Crowd ${Math.round(voltage)}`}>
+      {Array.from({ length: 10 }, (_, i) => (
+        <span key={i} className={cn("crowd-head", i < lit && "lit", voltage >= 75 && i < lit && "hot")} />
+      ))}
+    </div>
+  );
+}
+
 function FireMeter({ fire }: { fire: number }) {
   const ready = fire >= 80;
   return (
@@ -444,8 +455,14 @@ function HandCard({
     <button
       type="button"
       onClick={() => onPick(card.id)}
-      className={cn("hand-card", card.kind, picked && "picked", locked && "locked")}
+      className={cn("hand-card", card.kind, card.slot, picked && "picked", locked && "locked", !locked && "ready")}
       aria-pressed={picked}
+      draggable={!locked}
+      onDragStart={(event) => {
+        if (locked) return;
+        event.dataTransfer.setData("text/plain", card.id);
+        onPick(card.id);
+      }}
     >
       <span className="absolute left-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-belt text-[10px] text-bg">
         {math.wind > 0 ? math.wind : 0}
@@ -470,6 +487,7 @@ export function StarCallScreen({ match, you, opp }: { match: MatchState; you: Wr
   const scroller = useRef<HTMLDivElement>(null);
   const [picked, setPicked] = useState<string | null>(null);
   const [staging, setStaging] = useState<SpotCard | null>(null);
+  const [dropHot, setDropHot] = useState(false);
 
   useEffect(() => {
     unlockAudio();
@@ -571,7 +589,32 @@ export function StarCallScreen({ match, you, opp }: { match: MatchState; you: Wr
       </header>
 
       <section className="shrink-0 border-b border-border px-3 py-2">
-        <RingBoard call={call} you={you} opp={opp} stacks={stacks} chemLabel={chemLabel} />
+        <div
+          className={cn(dropHot && "ring-drop")}
+          onDragOver={(event) => {
+            event.preventDefault();
+            setDropHot(true);
+          }}
+          onDragLeave={() => setDropHot(false)}
+          onDrop={(event) => {
+            event.preventDefault();
+            setDropHot(false);
+            const id = event.dataTransfer.getData("text/plain");
+            const card = cards.find((item) => item.id === id);
+            if (!card || card.playable === false || staging) return;
+            setStaging(card);
+            window.setTimeout(() => {
+              choose(card.id);
+              setStaging(null);
+              setPicked(null);
+            }, 1100);
+          }}
+        >
+          <RingBoard call={call} you={you} opp={opp} stacks={stacks} chemLabel={chemLabel} />
+        </div>
+        <CrowdStrip voltage={voltage} />
+        <p className="mt-2 text-xs text-fg">{opponentIntent(call, opp.ringName)}</p>
+        <p className="text-[10px] uppercase tracking-widest text-subtle">{beatJob(call)}</p>
         <GasTank wind={wind} taped={Boolean(call.taped)} />
         <FireMeter fire={call.fire ?? 0} />
         <div className="mt-2">
@@ -699,10 +742,15 @@ export function StarCallScreen({ match, you, opp }: { match: MatchState; you: Wr
             ) : (
               <p className="text-center text-[10px] uppercase tracking-widest text-subtle">
                 {cards.length && cards.every((card) => card.playable === false)
-                  ? "Nothing in hand fits. Tap a card and discard it."
-                  : "Tap a card in your hand."}
+                  ? "Nothing in hand fits. Tap a card and discard it, or catch your breath."
+                  : "Tap a card, or drag it onto the ring."}
               </p>
             )}
+            {cards.length && cards.every((card) => card.playable === false) ? (
+              <Button size="sm" variant="outline" className="w-full" onClick={() => choose("breath")}>
+                Catch your breath
+              </Button>
+            ) : null}
           </div>
         ) : null}
         {choosing && limbs.length ? (

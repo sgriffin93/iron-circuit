@@ -10,6 +10,7 @@ import { activeLean, companyPencil, HABITS, INDIE_CIRCUIT, overwriteLine, pitchB
 import { ROLE_META, staffWithRole } from "./staff";
 import { ensureRingDeck } from "./ring-cards";
 import { ensureCollection, settleMatchPurse } from "./card-packs";
+import { advanceNight, bookingChance, homeRest, nightLedger, openNight, quietRoad, settleShowNight, takeNightCard } from "./show-night";
 import { archetypeOf } from "./key-talent";
 import { buildLivePromo, buildStarCall } from "./star-call";
 import { draftOdds, faceById, gymById, promoFull, startingShape } from "./star-create";
@@ -193,6 +194,8 @@ export function starOf(s: GameSave): StarFile {
   if (star.leakQuiet == null) star.leakQuiet = 0;
   if (star.leakBoost == null) star.leakBoost = 0;
   if (star.lastQuality == null) star.lastQuality = 0;
+  if (star.roadQuiet == null) star.roadQuiet = 0;
+  if (star.night === undefined) star.night = null;
   return star;
 }
 
@@ -612,7 +615,7 @@ function ensureBooking(s: GameSave, rng: () => number) {
   s.promotions[s.companyId] :
   null;
   if (!exclusiveHome && s.phase !== "school") {
-    if (!chance(rng, 0.7)) return;
+    if (!chance(rng, bookingChance(s, star.roadQuiet ?? 0))) return;
     const eligible = you.popularity >= 18 || star.indieDates >= 3;
     const hot = eligible ?
     INDIE_CIRCUIT.map((id) => s.promotions[id]).filter((p): p is Promotion => Boolean(p && tentpoleNow(p.id, s.month, s.day))) :
@@ -820,6 +823,7 @@ export function starPassBooking(s: GameSave) {
     note(s, "You passed", "A date you weren't signed to. They'll call someone else.");
   }
   star.booking = null;
+  star.night = null;
   star.workedToday = true;
 }
 
@@ -831,6 +835,7 @@ export function starSitOut(s: GameSave) {
   you.morale = clamp(you.morale + 4, 8, 100);
   star.booking = null;
   star.beat = null;
+  star.night = null;
   star.workedToday = true;
   note(s, "Doctor's note", "You sat. The office has the note. Ice and quiet.");
   return "Sat.";
@@ -920,6 +925,7 @@ export function starWork(s: GameSave, work: StarWork, line: StarLine | null) {
     star.trust = clamp(star.trust - (booking.assigned ? 18 : 6), 0, 100);
     you.morale = clamp(you.morale - 4, 8, 100);
     star.booking = null;
+    star.night = null;
     star.workedToday = true;
     note(s, "You refused the job", `${promo.bookerName || "The booker"} will remember. ${booking.assigned ? "This was on the sheet." : "You said no."}`);
     if (booking.assigned && star.trust < 24) releaseToRoad(s, "They cut you for refusing the finish.");
@@ -1425,6 +1431,9 @@ export function starMorning(s: GameSave) {
   const star = starOf(s);
   const you = youOf(s);
   if (!you) return;
+  quietRoad(s);
+  homeRest(you, star.workedToday);
+  star.night = null;
   if (star.beat) {
     star.beat = null;
     note(s, "You left it", "Nobody got an answer.");
@@ -1903,6 +1912,15 @@ function markMorning(s: GameSave) {
   star.trainedToday = true;
   s.dayPhase = "pm";
   maybeBeat(s);
+  openNight(s);
+}
+
+export function starNightStep(s: GameSave) {
+  return advanceNight(s);
+}
+
+export function starTakeCard(s: GameSave, cardId: string | null) {
+  return takeNightCard(s, cardId);
 }
 
 export function starSkipMorning(s: GameSave) {
@@ -2146,6 +2164,7 @@ export function starAcceptDate(s: GameSave) {
   const booking = starOf(s).booking;
   if (!booking || booking.assigned) return;
   booking.accepted = true;
+  if (s.dayPhase === "pm" || starOf(s).morningSpent) openNight(s);
 }
 
 export function starRing(s: GameSave) {
@@ -2159,6 +2178,8 @@ export function starRing(s: GameSave) {
   if (s.dayPhase !== "pm" && !star.morningSpent) return "The match is tonight. Finish the morning.";
   if (booking.kind === "promo") return "This is a promo.";
   if (!booking.assigned && !booking.accepted) return "Take the date first.";
+  if (!star.night) openNight(s);
+  if (star.night && star.night.step !== "gorilla") return "Head to the building.";
   const opp = booking.opponentId ? s.wrestlers[booking.opponentId] : null;
   if (!opp) return "Nobody across the ring.";
   const brief = preMatchBrief(s);
@@ -2193,6 +2214,8 @@ export function starPromo(s: GameSave) {
   if (s.dayPhase !== "pm" && !star.morningSpent) return "The mic is tonight. Finish the morning.";
   if (booking.kind !== "promo" && booking.ask !== "talk") return "This is a match.";
   if (!booking.assigned && !booking.accepted) return "Take the date first.";
+  if (!star.night) openNight(s);
+  if (star.night && star.night.step !== "gorilla") return "Head to the building.";
   const promo = s.promotions[booking.promotionId];
   if (!promo) return "That office is gone.";
   const opp = booking.opponentId ? s.wrestlers[booking.opponentId] ?? null : null;
@@ -2316,7 +2339,10 @@ export function finishStarPromo(s: GameSave) {
     officeLine,
     creditsEarned: promoPurse.credits,
     karmaDelta: promoPurse.karma,
+    ...(star.night ? nightLedger(star.night) : {}),
   };
+  settleShowNight(s, quality, match.payday);
+  if (star.night) Object.assign(debrief, nightLedger(star.night));
   star.debrief = debrief;
   star.booking = null;
   star.workedToday = true;
@@ -2637,6 +2663,8 @@ export function finishStarMatch(s: GameSave) {
     creditsEarned: purse.credits,
     karmaDelta: purse.karma,
   };
+  settleShowNight(s, match.quality, match.payday);
+  if (star.night) Object.assign(debrief, nightLedger(star.night));
   star.debrief = debrief;
   star.booking = null;
   star.workedToday = true;

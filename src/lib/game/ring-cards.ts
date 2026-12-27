@@ -790,8 +790,11 @@ function refreshHand(call: LiveCall, you: Wrestler) {
     const def = spot.cardKey ? cardById(spot.cardKey) : null;
     if (!def) return;
     const next = toSpot(def, call, you, index);
-    spot.playable = legal(def, call, you);
-    spot.lock = spot.playable ? "" : lockOf(def, call, you);
+    const ready = legal(def, call, you);
+    const wind = call.wind ?? 80;
+    const gassed = ready && def.wind > 0 && wind < def.wind && (call.freeWind ?? 0) <= 0;
+    spot.playable = ready && !gassed;
+    spot.lock = spot.playable ? "" : gassed ? "No gas for that." : lockOf(def, call, you);
     spot.voltageDelta = next.voltageDelta;
     spot.botchChance = next.botchChance;
     spot.hot = next.hot;
@@ -830,7 +833,9 @@ export function drawLiveHand(call: LiveCall, you: Wrestler, rng: () => number): 
     call.hand.push(toSpot(def, call, you, call.hand.length));
   }
   refreshHand(call, you);
-  while (!(call.hand ?? []).some((card) => card.playable)) {
+  let guard = 0;
+  while (!(call.hand ?? []).some((card) => card.playable) && guard < 4) {
+    guard += 1;
     const key = drawOne(call, rng);
     if (!key) break;
     const def = cardById(key);

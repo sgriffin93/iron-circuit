@@ -1713,6 +1713,29 @@ function stanceOf(call: LiveCall): ExecutionStance {
   return call.stance === "lay-it-in" || call.stance === "work-light" ? call.stance : "by-the-book";
 }
 
+export function beatJob(call: LiveCall) {
+  if (call.phase === "finish" || call.goingHome) return "The finish. The building has to be ready.";
+  const act = call.beats[call.cursor]?.act;
+  if (act === "heat" || act === "cutoff") return "Heat. Wear the limb. Small cards, not the finish.";
+  if (act === "hope") return "Hope. Sell it. The fire you bank comes back later.";
+  if (act === "comeback") return "Comeback. Spend the fire.";
+  if (act === "false") return "Near fall. Don't go home yet.";
+  return "Feel-out. Tie up. Keep the big cards in the bag.";
+}
+
+export function opponentIntent(call: LiveCall, oppName: string) {
+  if (call.pinAttempt?.by === "opponent") return `${oppName} has the cover. The count is live.`;
+  if (call.control === "opponent") {
+    if ((call.fire ?? 0) >= 60) return `${oppName} is pouring it on. Sell, or look for the hope spot.`;
+    return `${oppName} has the heat. They want you down.`;
+  }
+  if (call.goingHome || call.phase === "finish") return `${oppName} is looking for the finish.`;
+  if (call.opponentState === "dazed") return `${oppName} is dazed. A cover is there if the sheet allows it.`;
+  if (call.opponentState === "grounded") return `${oppName} is down. They will try to beat the count.`;
+  if (call.control === "you") return `${oppName} is selling. They will try to cut you off.`;
+  return `${oppName} wants the tie-up.`;
+}
+
 export function voltageWord(n: number) {
   if (n >= 90) return "Roof Blown Off";
   if (n >= 75) return "On Their Feet";
@@ -2472,6 +2495,13 @@ export function chooseStarCall(match: MatchState, id: string, wrestlers: Record<
       enqueueSpot(next, beat?.spot ?? "hope", who.you, who.opp, rng, "They sell the miss like it was the spot.");
       advance(next, 1.5);
     }
+    return { ...match, call: next, crowd: next.crowd, quality: next.quality };
+  }
+  if (id === "breath" && (phase === "perform" || phase === "call" || phase === "choose")) {
+    next.wind = clamp((next.wind ?? 80) + 12, 0, windCeil(next));
+    dealFromDeck(next, who.you, rng);
+    next.phase = phase;
+    next.instruction = "You caught your breath. Play a card you can still afford.";
     return { ...match, call: next, crowd: next.crowd, quality: next.quality };
   }
   if (id.startsWith("cycle:") && (phase === "perform" || phase === "call" || phase === "choose")) {

@@ -60,4 +60,6 @@ The bout runs on the booked minute clock, not a four-act checklist. On top, unde
 
 Live the Life only: the Cards tab holds a basic deck, up to five signatures, and one finisher. Matches deal from that collection. Attacks, showtime, and defense. High-risk and momentum cards fit different styles. The booker still decides the finish. Run the City matches are unchanged.
 
+An indie night is the drive, the building, the locker room, gorilla, the match, the merch table, and the envelope. Weekdays book less often. Stay home too long and the towns forget you. After the notes you can take one new card or leave the bag thin.
+
 Check for updates on the title screen or the Live the Life file. The checker reads `version.json` on GitHub and links the APK when a newer build is out.

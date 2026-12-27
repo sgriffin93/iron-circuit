@@ -861,6 +861,30 @@ export interface StarGearOrder {
   days: number;
 }
 
+export type NightStep = "drive" | "building" | "locker" | "gorilla" | "merch" | "payout" | "cards";
+
+export type VenueLook = "hall" | "armory" | "rec" | "gym" | "studio";
+
+export interface StarNight {
+  step: NightStep;
+  promotionId: string;
+  town: string;
+  hall: string;
+  venue: VenueLook;
+  miles: number;
+  gas: number;
+  food: number;
+  paidRoad: boolean;
+  merch: number;
+  shirts: number;
+  shorted: number;
+  payday: number;
+  quality: number;
+  cardOffer: string[];
+  talkWho: string;
+  talkLine: string;
+}
+
 export interface StarDebrief {
   rating: string;
   quality: number;
@@ -869,6 +893,13 @@ export interface StarDebrief {
   showName: string;
   opponent: string;
   payday: number;
+  town?: string;
+  miles?: number;
+  gas?: number;
+  food?: number;
+  merch?: number;
+  shirts?: number;
+  shorted?: number;
   agent: string;
   agentRole: string;
   agentLine: string;
@@ -977,6 +1008,10 @@ export interface StarFile {
   packsOpened?: number;
   /** One bell. Set when the sheet changes and you call it in the ring. */
   ringFreedom?: StarFreedom;
+  /** Days since the last worked date. Towns forget a quiet phone. */
+  roadQuiet?: number;
+  /** The show night, from the drive to the card you take home. */
+  night?: StarNight | null;
 }
 
 export interface BookingOffer {
@@ -2244,7 +2279,7 @@ export interface BattleSkill {
   needsMomentum?: boolean;
 }
 
-export const SAVE_VERSION = 41;
+export const SAVE_VERSION = 42;
 
 export const NEWS_CAP = 60;
 
