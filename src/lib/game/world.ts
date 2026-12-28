@@ -43,6 +43,7 @@ import { emptyYearBook, hydrateYearBook, seedOpeningAwards } from "./awards";
 import { ensureCircuitHistory, openSheets } from "./press";
 import { ensureLegacy } from "./legacy";
 import { defaultHabitId, defaultProductId, ensureProduct } from "./product";
+import { ensureStories } from "./stories";
 import { seedBonds } from "./bonds";
 import { seedLifeBackfill } from "./life";
 import { seedTeams } from "./teams";
@@ -1013,6 +1014,7 @@ export function createBookerGame(setup: BookerSetup, seed = freshSeed()): GameSa
   seedLifeBackfill(save, rng);
   openSheets(save);
   ensureProduct(save);
+  ensureStories(save);
   save.news = save.news.slice(0, 60);
   return save;
 }

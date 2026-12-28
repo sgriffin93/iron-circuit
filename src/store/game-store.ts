@@ -138,6 +138,7 @@ import { hydrateHappenings, resolveHappening as settleHappening } from "@/lib/ga
 import { ensureCircuitHistory } from "@/lib/game/press";
 import { ensureLegacy } from "@/lib/game/legacy";
 import { ensureProduct, orderHabit, orderPencil, orderProduct } from "@/lib/game/product";
+import { chooseStory, noteProductChange } from "@/lib/game/stories";
 import { chooseStarCall, tickStarCall, chooseLivePromo } from "@/lib/game/star-call";
 import { writeRingDeck } from "@/lib/game/ring-cards";
 import { openPack } from "@/lib/game/card-packs";
@@ -316,6 +317,7 @@ interface GameStore extends GameSave {
   chooseStarCall: (id: string) => void;
   chooseStarPromo: (id: string) => void;
   starAskDeal: (ask: StarPaperAsk) => void;
+  starStory: (id: string) => void;
 }
 
 const ACTIONS = [
@@ -455,6 +457,7 @@ const ACTIONS = [
   "chooseStarCall",
   "chooseStarPromo",
   "starAskDeal",
+  "starStory",
 ] as const;
 
 function rngFor(s: GameSave) {
@@ -510,8 +513,10 @@ export const useGameStore = create<GameStore>()(
       setHqView: (view) => set({ hqView: view, screen: "office" }),
       setProduct: (id) => {
         const s = snapshot(get());
+        const from = s.promotions[s.companyId]?.product ?? "";
         if (!orderProduct(s, s.companyId, id, rngFor(s))) return;
-        set({ promotions: s.promotions, news: s.news });
+        noteProductChange(s, s.companyId, from, id, rngFor(s));
+        set({ promotions: s.promotions, news: s.news, stories: s.stories, storyWatch: s.storyWatch, feuds: s.feuds });
       },
       setBookerHabit: (habit, promoId) => {
         const s = snapshot(get());
@@ -1514,6 +1519,11 @@ export const useGameStore = create<GameStore>()(
       starAskDeal: (ask) => {
         const s = snapshot(get());
         starAskDeal(s, ask);
+        set({ ...s });
+      },
+      starStory: (id) => {
+        const s = snapshot(get());
+        chooseStory(s, id);
         set({ ...s });
       },
     }),

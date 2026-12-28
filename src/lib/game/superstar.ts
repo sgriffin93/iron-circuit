@@ -1,6 +1,7 @@
 import { COMPANY_OWNERS, daysInMonth } from "./booking-data";
 import { isDevelopmentalPromo, openHandshake, stampContract } from "./contracts";
 import { tickPress } from "./press";
+import { tickStories } from "./stories";
 import { recordStarPair, starCrowdLine, tickLegacy } from "./legacy";
 import { startMatch, matchRatingLabel } from "./combat";
 import { FINISHERS, PROMOTION_DEFS, SIGNATURES } from "./data";
@@ -766,6 +767,7 @@ export function createSuperstarGame(draft: StarDraft, seed = freshSeed()): GameS
   assignMissingPortraits(s.wrestlers);
   if (you.portraitId) you.portraitId = you.portraitId;
   ensureBooking(s, rngFor(s, 4));
+  tickStories(s, rngFor(s, 11));
   return s;
 }
 
@@ -1503,6 +1505,7 @@ export function starMorning(s: GameSave) {
   if ((star.leakBoost ?? 0) > 0) star.leakBoost = (star.leakBoost ?? 0) - 1;
   tickPress(s, rng);
   tickLegacy(s);
+  tickStories(s, rng);
 }
 
 export function lineChoices(s: GameSave, promoId: string, wanted: StarLine): StarLine[] {

@@ -39,6 +39,7 @@ import { FEUD_SHAPES } from "@/lib/game/types";
 import type { Feud, FeudDraft, FeudShape, Staffer, Wrestler } from "@/lib/game/types";
 import { cn } from "@/lib/utils";
 import { useGameStore } from "@/store/game-store";
+import { StoryDesk } from "@/components/game/story-desk";
 
 export function FeudsBoard() {
   const save = useGameStore();
@@ -71,6 +72,8 @@ export function FeudsBoard() {
           </Button>
         )}
       </Panel>
+
+      <StoryDesk ask={false} />
 
       <CreativeDesk
         team={team}

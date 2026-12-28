@@ -59,6 +59,7 @@ import { noteRelease, noteSigning, noteTitleChange } from "./biography";
 import { applyReleaseBonds } from "./bonds";
 import { askingOut, closeTalksFor, openTalkWindows, tickTalkWindows } from "./talks";
 import { tickLife } from "./life";
+import { tickStories } from "./stories";
 import { namedMatch, preferredTeamPair, pruneUnits, teamOfWorker, tickTeamsFromShow } from "./teams";
 import { applyShowInjuries, canBookMatch, tickInjuries, vacateIfHeld } from "./injuries";
 import { tickBirthdays } from "./peak";
@@ -1624,6 +1625,7 @@ export function advanceDay(s: GameSave, rng: () => number) {
 	ensureLegacy(s);
 	tickLegacy(s);
 	tickLife(s, rng);
+	tickStories(s, rng);
 	s.news = s.news.slice(0, NEWS_CAP);
 	s.memos = s.memos.slice(0, 32);
 }

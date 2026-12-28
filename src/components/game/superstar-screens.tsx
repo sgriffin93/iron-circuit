@@ -8,6 +8,7 @@ import { WorkerPortrait } from "@/components/game/portrait";
 import { SaveLoadButton } from "@/components/game/save-load";
 import { RingDeckPanel } from "@/components/game/ring-deck";
 import { ShowNight } from "@/components/game/show-night";
+import { StoryDesk } from "@/components/game/story-desk";
 import { UpdateCheck } from "@/components/game/update-check";
 import { dateLabel, formatMoney } from "@/lib/game/booking";
 import { seedCode } from "@/lib/game/rng";
@@ -848,6 +849,7 @@ function Morning() {
           : "Morning is rehearsal, media, the table.";
   return (
     <div className="space-y-3">
+      <StoryDesk />
       <p className="text-sm text-muted">{blurb}</p>
       {booking ? (
         <p className="text-sm text-fg">
@@ -1116,6 +1118,8 @@ function Tonight({ you, freedom }: { you: Wrestler; freedom: StarFreedom }) {
   if (!booking) {
     const life = lifeOf(useGameStore.getState());
     return (
+      <div className="space-y-3">
+      <StoryDesk />
       <Panel>
         <p className="text-xs uppercase tracking-widest text-subtle">No date</p>
         <p className="mt-2 text-sm text-muted">
@@ -1130,6 +1134,7 @@ function Tonight({ you, freedom }: { you: Wrestler; freedom: StarFreedom }) {
                   : "You're not on the card."}
         </p>
       </Panel>
+      </div>
     );
   }
 
@@ -1188,6 +1193,7 @@ function Tonight({ you, freedom }: { you: Wrestler; freedom: StarFreedom }) {
         </div>
         <p className="mt-3 text-sm text-fg">{roomWord(room)}</p>
       </Panel>
+      <StoryDesk />
 
       {beat ? (
         <Panel>

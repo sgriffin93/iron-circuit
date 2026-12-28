@@ -1727,6 +1727,76 @@ export interface GimmickDraft {
   catchphrase: string;
 }
 
+export type StoryKind = "personal" | "title" | "brand" | "road" | "face" | "heel" | "turn" | "legend" | "return";
+export type StoryRole = "face" | "heel" | "legend" | "return";
+export type StoryChapter = "spark" | "build" | "turn" | "go-home" | "blowoff" | "aftermath";
+
+export interface StoryFact {
+  year: number;
+  week: number;
+  beat: string;
+  text: string;
+}
+
+export interface StoryChoice {
+  id: string;
+  label: string;
+  note: string;
+}
+
+export interface StoryAsk {
+  storyId: string;
+  who: string;
+  line: string;
+  choices: StoryChoice[];
+}
+
+export interface StoryFile {
+  id: string;
+  promotionId: string;
+  kind: StoryKind;
+  name: string;
+  premise: string;
+  stakes: string;
+  question: string;
+  chapter: StoryChapter;
+  heat: number;
+  freshness: number;
+  kayfabe: string;
+  sideA: string[];
+  sideB: string[];
+  facts: StoryFact[];
+  titleId: string | null;
+  brandFrom: string | null;
+  brandTo: string | null;
+  /** Face, heel, legend, or return. Empty when the story is open to either side. */
+  role?: StoryRole | null;
+  yearStarted: number;
+  weekStarted: number;
+  lastAdvanceYear: number;
+  lastAdvanceWeek: number;
+  weeksQuiet: number;
+  ended: boolean;
+  endNote?: string;
+  playerInvolved: boolean;
+  pendingAsk: StoryAsk | null;
+  cooldowns: Record<string, number>;
+}
+
+export interface StoryWatch {
+  titles: Record<string, string | null>;
+  titlePartners: Record<string, string | null>;
+  products: Record<string, string>;
+  brandYear: Record<string, number>;
+  /** Cheers are positive. Boos are negative. */
+  crowd: Record<string, number>;
+  /** Weeks the building has reacted against the booked alignment. */
+  wrongWeeks: Record<string, number>;
+  injured: Record<string, number>;
+  pop: Record<string, number>;
+  lastTurn: Record<string, number>;
+}
+
 export type FeudShape = "singles" | "tag" | "trios" | "womens" | "mixed";
 export type FeudRole = "major" | "support";
 export type FeudOrigin = "booked" | "organic" | "pitch" | "desk";
@@ -2266,6 +2336,10 @@ export interface GameSave {
   jumpMonth?: string;
   /** The chair. Optional so an older book still loads. */
   skills?: ChairSkills;
+  /** Story files the buildings remember. Optional on old saves. */
+  stories?: StoryFile[];
+  /** Last seen champions and products, so a change can start a story. */
+  storyWatch?: StoryWatch;
 }
 
 export type BattleCommand = "fight" | "skill" | "psych" | "finish";
@@ -2279,7 +2353,7 @@ export interface BattleSkill {
   needsMomentum?: boolean;
 }
 
-export const SAVE_VERSION = 42;
+export const SAVE_VERSION = 43;
 
 export const NEWS_CAP = 60;
 

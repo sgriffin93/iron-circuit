@@ -7,6 +7,7 @@ import { hydrateCircuit } from "./affiliations";
 import { ensureCircuitHistory } from "./press";
 import { ensureLegacy } from "./legacy";
 import { ensureProduct } from "./product";
+import { ensureStories } from "./stories";
 import { mulberry32, seedCode } from "./rng";
 import { hydrateTeams } from "./teams";
 import { hydrateInjuries } from "./injuries";
@@ -240,6 +241,7 @@ export function reviveSave(raw: GameSave): GameSave {
     ensureLegacy(next);
   }
   if (next.promotions) ensureProduct(next);
+  if (next.promotions && next.titles) ensureStories(next);
   if (Array.isArray(next.shows)) {
     for (const sh of next.shows) {
       for (const seg of sh.segments ?? []) {
