@@ -9,7 +9,6 @@ import type { CallChoice, ExecutionStance, LiveCall, MatchState, RingAct, SpotCa
 import { LINE_LABEL } from "@/lib/game/superstar";
 import { beatJob, opponentIntent, voltageWord } from "@/lib/game/star-call";
 import { MoveStage } from "@/components/game/move-stage";
-import { CardArt } from "@/components/game/card-art";
 import { archetypeLabel, archetypeOf, keyTalent } from "@/lib/game/key-talent";
 import { cn } from "@/lib/utils";
 import { useGameStore } from "@/store/game-store";
@@ -92,31 +91,6 @@ function callOf(call: LiveCall, kind: string | undefined) {
   if (kind === "call") return "Your call";
   if (call.caller === "them") return "Opponent's call";
   return "Scripted by agent";
-}
-
-function cardMath(call: LiveCall, card: SpotCard, you: Wrestler) {
-  const act = call.beats[call.cursor]?.act ?? "heat";
-  const stance = call.stance === "lay-it-in" || call.stance === "work-light" ? call.stance : "by-the-book";
-  let wind = card.windCost;
-  let volt = card.voltageDelta;
-  let botch = card.botchChance;
-  if (stance === "lay-it-in") {
-    wind += 6;
-    volt = Math.round(volt * 1.35);
-    botch += 0.12;
-  } else if (stance === "work-light") {
-    wind -= 4;
-    if (act === "heat") wind -= 4;
-    volt = Math.round(volt * 0.8);
-    botch -= 0.15;
-  }
-  if ((act === "hope" || act === "comeback") && (call.coil ?? 0) > 0) volt = Math.round(volt * 1.5 + (call.coil ?? 0) * 2);
-  if (you.experience < 8) botch += 0.06;
-  if ((call.wind ?? 80) < 42) botch += 0.1;
-  if ((call.wind ?? 80) < 36) botch += 0.08;
-  if (act === "false") botch -= 0.04 * (call.limbStacks ?? 0);
-  botch = clamp(botch, 0.02, 0.72);
-  return { wind, volt, botch, act };
 }
 
 function splitLine(line: string) {
@@ -436,48 +410,6 @@ function PinModal({ call, choices, onPick }: { call: LiveCall; choices: CallChoi
   );
 }
 
-function HandCard({
-  card,
-  call,
-  you,
-  picked,
-  onPick,
-}: {
-  card: SpotCard;
-  call: LiveCall;
-  you: Wrestler;
-  picked: boolean;
-  onPick: (id: string) => void;
-}) {
-  const math = cardMath(call, card, you);
-  const locked = card.playable === false;
-  return (
-    <button
-      type="button"
-      onClick={() => onPick(card.id)}
-      className={cn("hand-card", card.kind, card.slot, picked && "picked", locked && "locked", !locked && "ready")}
-      aria-pressed={picked}
-      draggable={!locked}
-      onDragStart={(event) => {
-        if (locked) return;
-        event.dataTransfer.setData("text/plain", card.id);
-        onPick(card.id);
-      }}
-    >
-      <span className="absolute left-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-belt text-[10px] text-bg">
-        {math.wind > 0 ? math.wind : 0}
-      </span>
-      <CardArt cardKey={card.cardKey} className="hand-art" />
-      <span className="poster mt-1 block px-1 text-[10px] leading-tight text-fg">{card.title}</span>
-      <span className="absolute inset-x-1 bottom-1 text-[8px] uppercase tracking-wide text-muted">
-        V {math.volt >= 0 ? "+" : ""}
-        {math.volt}
-        {locked ? " · locked" : ""}
-      </span>
-    </button>
-  );
-}
-
 export function StarCallScreen({ match, you, opp }: { match: MatchState; you: Wrestler; opp: Wrestler }) {
   const call = match.call;
   const promo = useGameStore((s) => s.promotions[match.promotionId]);
@@ -485,9 +417,7 @@ export function StarCallScreen({ match, you, opp }: { match: MatchState; you: Wr
   const choose = useGameStore((s) => s.chooseStarCall);
   const finishMatch = useGameStore((s) => s.finishMatch);
   const scroller = useRef<HTMLDivElement>(null);
-  const [picked, setPicked] = useState<string | null>(null);
   const [staging, setStaging] = useState<SpotCard | null>(null);
-  const [dropHot, setDropHot] = useState(false);
 
   useEffect(() => {
     unlockAudio();
@@ -505,10 +435,6 @@ export function StarCallScreen({ match, you, opp }: { match: MatchState; you: Wr
     if (el) el.scrollTop = el.scrollHeight;
   }, [call?.revealed.length, call?.phase]);
 
-  useEffect(() => {
-    setPicked(null);
-  }, [call?.flowBeat, call?.handBeat]);
-
   if (!call) return null;
 
   const choosing = call.phase === "choose" || call.phase === "improv" || call.phase === "perform" || call.phase === "call" || call.phase === "fix" || call.phase === "finish";
@@ -519,8 +445,6 @@ export function StarCallScreen({ match, you, opp }: { match: MatchState; you: Wr
   const stances = call.choices.filter((choice) => choice.tone === "stance");
   const cards = call.hand ?? [];
   const showingCards = call.choices.some((choice) => choice.tone === "card");
-  const selected = cards.find((card) => card.id === picked) ?? null;
-  const selectedMath = selected ? cardMath(call, selected, you) : null;
   const broken = call.choices.filter((choice) => choice.tone === "broken");
   const limbs = call.choices.filter((choice) => choice.tone === "limb");
   const crafts = call.choices.filter((choice) => choice.tone === "craft");
@@ -589,27 +513,7 @@ export function StarCallScreen({ match, you, opp }: { match: MatchState; you: Wr
       </header>
 
       <section className="shrink-0 border-b border-border px-3 py-2">
-        <div
-          className={cn(dropHot && "ring-drop")}
-          onDragOver={(event) => {
-            event.preventDefault();
-            setDropHot(true);
-          }}
-          onDragLeave={() => setDropHot(false)}
-          onDrop={(event) => {
-            event.preventDefault();
-            setDropHot(false);
-            const id = event.dataTransfer.getData("text/plain");
-            const card = cards.find((item) => item.id === id);
-            if (!card || card.playable === false || staging) return;
-            setStaging(card);
-            window.setTimeout(() => {
-              choose(card.id);
-              setStaging(null);
-              setPicked(null);
-            }, 1100);
-          }}
-        >
+        <div>
           <RingBoard call={call} you={you} opp={opp} stacks={stacks} chemLabel={chemLabel} />
         </div>
         <CrowdStrip voltage={voltage} />
@@ -686,71 +590,35 @@ export function StarCallScreen({ match, you, opp }: { match: MatchState; you: Wr
               <p className="rounded-sm border border-danger/80 bg-surface px-2 py-1 text-[10px] uppercase tracking-widest text-danger">
                 Opponent on offense: {attackLine(call, opp)} — How do you sell it?
               </p>
-            ) : null}
-            <div className="flex flex-wrap items-center justify-between gap-x-2 text-[10px] uppercase tracking-widest text-subtle">
-              <span>Hand {cards.length}</span>
-              <span>
-                Deck {call.drawPile?.length ?? 0} · Disc {call.discardPile?.length ?? 0}
-              </span>
-            </div>
-            <div className="hand-fan">
+            ) : (
+              <p className="text-[10px] uppercase tracking-widest text-subtle">Call the spot</p>
+            )}
+            <div className="grid gap-1">
               {cards.map((card) => (
-                <HandCard key={card.id} card={card} call={call} you={you} picked={picked === card.id} onPick={setPicked} />
+                <button
+                  key={card.id}
+                  type="button"
+                  disabled={Boolean(staging) || card.playable === false}
+                  onClick={() => {
+                    setStaging(card);
+                    window.setTimeout(() => {
+                      choose(card.id);
+                      setStaging(null);
+                    }, 700);
+                  }}
+                  className={cn(
+                    "rounded-sm border px-2 py-2 text-left",
+                    card.hot || card.called ? "border-belt bg-raised" : "border-border bg-surface",
+                  )}
+                >
+                  <span className="poster block text-sm leading-tight">{card.called ? `Called. ${card.title}` : card.title}</span>
+                  <span className="mt-1 block text-[10px] uppercase tracking-widest text-muted">
+                    {card.hot ? "The ring is ready. " : ""}
+                    {CAT_TAG[card.category]}
+                  </span>
+                </button>
               ))}
             </div>
-            {selected && selectedMath ? (
-              <div className="sticky bottom-0 rounded-md border border-border bg-surface p-2">
-                <p className="poster text-sm leading-tight">{selected.title}</p>
-                <p className="mt-1 hidden text-[10px] uppercase tracking-widest text-subtle sm:block">
-                  Gas {selectedMath.wind} · Voltage {selectedMath.volt >= 0 ? "+" : ""}
-                  {selectedMath.volt} · Botch {Math.round(selectedMath.botch * 100)}%
-                </p>
-                {selected.playable === false ? <p className="mt-1 text-xs text-warn">{selected.lock}</p> : null}
-                <div className="mt-1 flex gap-2">
-                  {selected.playable === false ? (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="w-full"
-                      onClick={() => {
-                        choose(`cycle:${selected.id}`);
-                        setPicked(null);
-                      }}
-                    >
-                      Discard and draw
-                    </Button>
-                  ) : (
-                    <Button
-                      size="sm"
-                      className="w-full"
-                      disabled={Boolean(staging)}
-                      onClick={() => {
-                        const id = selected.id;
-                        setStaging(selected);
-                        window.setTimeout(() => {
-                          choose(id);
-                          setStaging(null);
-                          setPicked(null);
-                        }, 1100);
-                      }}
-                    >
-                      Play {selected.title}
-                    </Button>
-                  )}
-                </div>
-              </div>
-            ) : (
-              <p className="text-center text-[10px] uppercase tracking-widest text-subtle">
-                {cards.length && cards.every((card) => card.playable === false)
-                  ? "Nothing in hand fits. Tap a card and discard it, or catch your breath."
-                  : "Tap a card, or drag it onto the ring."}
-              </p>
-            )}
-            {cards.length && cards.every((card) => card.playable === false) ? (
-              <Button size="sm" variant="outline" className="w-full" onClick={() => choose("breath")}>
-                Catch your breath
-              </Button>
-            ) : null}
           </div>
         ) : null}
         {choosing && limbs.length ? (

@@ -44,6 +44,7 @@ import { ensureCircuitHistory, openSheets } from "./press";
 import { ensureLegacy } from "./legacy";
 import { defaultHabitId, defaultProductId, ensureProduct } from "./product";
 import { ensureStories } from "./stories";
+import { dressRingNames } from "./ring-names";
 import { seedBonds } from "./bonds";
 import { seedLifeBackfill } from "./life";
 import { seedTeams } from "./teams";
@@ -392,6 +393,7 @@ export function injectWorld(s: GameSave) {
   hydrateHollywood(s, rng);
   hydrateCombat(s, rng);
   hydrateHappenings(s, rng);
+  dressRingNames(s.wrestlers);
 }
 
 function defaultDeals(rng: () => number): Record<string, BroadcastDeal> {
@@ -803,6 +805,7 @@ export function createBookerGame(setup: BookerSetup, seed = freshSeed()): GameSa
   }
 
   fillLocals(wrestlers, promotions, rng, seed >>> 0);
+  dressRingNames(wrestlers);
   assignMissingPortraits(wrestlers);
 
   const held = new Map<string, Set<string>>();
@@ -1015,6 +1018,7 @@ export function createBookerGame(setup: BookerSetup, seed = freshSeed()): GameSa
   openSheets(save);
   ensureProduct(save);
   ensureStories(save);
+  dressRingNames(save.wrestlers);
   save.news = save.news.slice(0, 60);
   return save;
 }

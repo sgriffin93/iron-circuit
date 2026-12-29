@@ -1010,8 +1010,10 @@ export interface StarFile {
   ringFreedom?: StarFreedom;
   /** Days since the last worked date. Towns forget a quiet phone. */
   roadQuiet?: number;
-  /** The show night, from the drive to the card you take home. */
+  /** The show night, from the drive to the envelope. */
   night?: StarNight | null;
+  /** Opening scene from the life you walked in with. Empty after you hear it. */
+  opening?: { title: string; body: string } | null;
 }
 
 export interface BookingOffer {

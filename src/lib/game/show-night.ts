@@ -1,6 +1,4 @@
 import { weekdayOf } from "./booking-data.ts";
-import { ensureCollection } from "./card-packs.ts";
-import { RING_CARDS, cardById } from "./ring-cards.ts";
 import { clamp, irand } from "./rng.ts";
 import type { GameSave, Promotion, StarNight, VenueLook, Wrestler } from "./types";
 
@@ -143,9 +141,8 @@ export function advanceNight(s: GameSave) {
     return "The envelope.";
   }
   if (night.step === "payout") {
-    night.step = night.cardOffer.length ? "cards" : "payout";
-    if (!night.cardOffer.length) star.night = null;
-    return night.cardOffer.length ? "A card for the bag." : "Night's done.";
+    star.night = null;
+    return "Night's done.";
   }
   return "Not that step.";
 }
@@ -175,48 +172,16 @@ export function settleShowNight(s: GameSave, quality: number, payday: number) {
     night.shorted = Math.round(payday * 0.4);
     s.money = Math.max(0, s.money - night.shorted);
   }
-  night.cardOffer = school || quality < 40 ? offerCards(s, you, quality >= 68) : offerCards(s, you, quality >= 64);
-  if (school && quality < 50) night.cardOffer = offerCards(s, you, false).slice(0, 3);
+  night.cardOffer = [];
   night.step = "merch";
   star.roadQuiet = 0;
 }
 
-function offerCards(s: GameSave, you: Wrestler, wantSignature: boolean) {
+export function takeNightCard(s: GameSave, _cardId: string | null) {
   const star = s.star;
-  if (!star) return [];
-  ensureCollection(you, star, false);
-  const owned = new Set(you.ownedCardIds ?? []);
-  const pool = RING_CARDS.filter((card) => {
-    if (owned.has(card.id) || card.id === "sig-named" || card.id === "fin-named") return false;
-    if (card.styles && !card.styles.includes(you.style) && you.style !== "allrounder") return false;
-    if (card.alignment && card.alignment !== "any" && you.alignment !== "tweener" && card.alignment !== you.alignment) return false;
-    if (!wantSignature && card.slot !== "basic") return false;
-    return card.slot !== "finisher";
-  });
-  const bag = pool.slice();
-  const picked: string[] = [];
-  let salt = hash(`${s.seed}-${s.day}-${you.ownedCardIds?.length ?? 0}`);
-  while (picked.length < 3 && bag.length) {
-    salt = Math.imul(salt ^ 0x9e3779b9, 16777619) >>> 0;
-    const index = salt % bag.length;
-    const card = bag.splice(index, 1)[0]!;
-    picked.push(card.id);
-  }
-  return picked;
-}
-
-export function takeNightCard(s: GameSave, cardId: string | null) {
-  const star = s.star;
-  const you = s.wrestlers[s.playerId];
-  const night = star?.night;
-  if (!star || !you || !night || night.step !== "cards") return "No card on the table.";
-  if (cardId) {
-    if (!night.cardOffer.includes(cardId) || !cardById(cardId)) return "That card isn't on the table.";
-    ensureCollection(you, star, false);
-    if (!you.ownedCardIds?.includes(cardId)) you.ownedCardIds = [...(you.ownedCardIds ?? []), cardId];
-  }
+  if (!star?.night) return "Night's done.";
   star.night = null;
-  return cardId ? "In the bag." : "Left it.";
+  return "Night's done.";
 }
 
 export function nightLedger(night: StarNight) {

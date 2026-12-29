@@ -1,6 +1,7 @@
 import { stampContract } from "./contracts";
 import { pushMail } from "./mail";
 import { trainRate, seedPersonality } from "./personality";
+import { dressRingNames } from "./ring-names";
 import { arrivalCopy, makeProspect } from "./talent";
 import { chance, clamp, irand, pick, uid } from "./rng";
 import type {
@@ -342,6 +343,7 @@ function fillGym(s: GameSave, gym: TrainingGym, rng: () => number, opening: bool
     gym.studentIds.push(w.id);
     seedPersonality(w, rng);
   }
+  dressRingNames(s.wrestlers);
 }
 
 export function foundGym(
@@ -583,6 +585,7 @@ export function tickGyms(s: GameSave, rng: () => number) {
       if (w) {
         s.wrestlers[w.id] = w;
         gym.studentIds.push(w.id);
+        dressRingNames(s.wrestlers);
       }
     }
   }

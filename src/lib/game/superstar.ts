@@ -14,7 +14,7 @@ import { ensureCollection, settleMatchPurse } from "./card-packs";
 import { advanceNight, bookingChance, homeRest, nightLedger, openNight, quietRoad, settleShowNight, takeNightCard } from "./show-night";
 import { archetypeOf } from "./key-talent";
 import { buildLivePromo, buildStarCall } from "./star-call";
-import { draftOdds, faceById, gymById, promoFull, startingShape } from "./star-create";
+import { draftOdds, faceById, gymById, howIStarted, promoFull, startingShape } from "./star-create";
 import { createBookerGame } from "./world";
 import type {
   Alignment,
@@ -171,6 +171,7 @@ export function emptyStar(): StarFile {
     leakQuiet: 0,
     leakBoost: 0,
     lastQuality: 0,
+    opening: null,
   };
 }
 
@@ -197,6 +198,7 @@ export function starOf(s: GameSave): StarFile {
   if (star.lastQuality == null) star.lastQuality = 0;
   if (star.roadQuiet == null) star.roadQuiet = 0;
   if (star.night === undefined) star.night = null;
+  if (star.opening === undefined) star.opening = null;
   return star;
 }
 
@@ -660,8 +662,8 @@ export function createSuperstarGame(draft: StarDraft, seed = freshSeed()): GameS
   const shape = startingShape(style, draft.backgroundId);
   const face = faceById(draft.portraitId);
   const gym = gymById(draft.gymId);
-  const name = draft.name.trim() || "Alex Crowe";
-  const ring = draft.ringName.trim() || name;
+  const name = draft.name.trim() || "Marcus Hale";
+  const ring = draft.ringName.trim() || "The Iron Kid";
   const you = {
     id: "you-star",
     name,
@@ -766,9 +768,23 @@ export function createSuperstarGame(draft: StarDraft, seed = freshSeed()): GameS
   }
   assignMissingPortraits(s.wrestlers);
   if (you.portraitId) you.portraitId = you.portraitId;
+  starOf(s).opening = howIStarted({
+    backgroundId: draft.backgroundId,
+    ringName: ring,
+    realName: name,
+    hometown: you.hometown,
+    gymName: gym.name,
+    gymCity: gym.city,
+    parentRingName: parent?.ringName ?? null,
+  });
   ensureBooking(s, rngFor(s, 4));
   tickStories(s, rngFor(s, 11));
   return s;
+}
+
+export function starCloseOpening(s: GameSave) {
+  const star = starOf(s);
+  star.opening = null;
 }
 
 export function starTrain(s: GameSave, id: string) {

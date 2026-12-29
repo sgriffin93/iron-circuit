@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { advanceNight, bookingChance, openNight, settleShowNight, takeNightCard } from "./show-night.ts";
+import { advanceNight, bookingChance, openNight, settleShowNight } from "./show-night.ts";
 import type { GameSave, Promotion, StarFile, Wrestler } from "./types.ts";
 
 function promo(): Promotion {
@@ -84,28 +84,17 @@ test("an indie night charges the drive before the building", () => {
   assert.equal(star.night?.step, "building");
 });
 
-test("a good match sells shirts and offers a card", () => {
+test("a good match sells shirts and ends without a card", () => {
   const { save, star } = career();
   openNight(save);
   settleShowNight(save, 78, 60);
   assert.equal(star.night?.step, "merch");
   assert.ok((star.night?.shirts ?? 0) > 0);
-  assert.equal(star.night?.cardOffer.length, 3);
-  star.night!.step = "cards";
-  const card = star.night!.cardOffer[0]!;
-  takeNightCard(save, card);
+  assert.equal(star.night?.cardOffer.length, 0);
+  star.night!.step = "payout";
+  const line = advanceNight(save);
+  assert.equal(line, "Night's done.");
   assert.equal(star.night, null);
-  assert.ok(save.wrestlers.you?.ownedCardIds?.includes(card));
-});
-
-test("skipping the card keeps the bag thin", () => {
-  const { save, star, you } = career();
-  openNight(save);
-  settleShowNight(save, 70, 40);
-  star.night!.step = "cards";
-  const before = you.ownedCardIds?.length ?? 0;
-  takeNightCard(save, null);
-  assert.equal(you.ownedCardIds?.length, before);
 });
 
 test("weekends book more often than a quiet weekday", () => {

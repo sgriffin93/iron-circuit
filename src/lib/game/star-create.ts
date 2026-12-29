@@ -1,6 +1,7 @@
 import { PROMOTION_DEFS, STYLE_DEFAULTS } from "./data";
+import { dressedSeedName, rollKayfabe } from "./ring-names";
 import { clamp } from "./rng";
-import { STAT_KEYS, type Gender, type LookId, type StatKey, type Stats, type Style } from "./types";
+import { STAT_KEYS, type Alignment, type Gender, type LookId, type StatKey, type Stats, type Style } from "./types";
 import { WORLD_SEEDS } from "./world-roster";
 
 export type StarBackgroundId =
@@ -268,16 +269,11 @@ export const FACES: FaceOption[] = [
 ];
 
 const FIRST: Record<Gender, string[]> = {
-  man: ["Marcus", "Eli", "Jonah", "Andre", "Luis", "Kenji", "Malik", "Owen", "Rafael", "Chris", "Devon", "Samir", "Nate", "Ivan", "Hector", "Callum"],
-  woman: ["Mara", "Alicia", "Nia", "Hana", "Lucia", "Priya", "June", "Ruth", "Camila", "Eden", "Sable", "Imani", "Noor", "Greta", "Paola", "Willa"],
+  man: ["Marcus", "Darnell", "Luis", "Kenji", "Malik", "Owen", "Rafael", "Devon", "Hector", "Callum", "Andre", "Jonah", "Tomas", "Isaiah", "Nico", "Harlan"],
+  woman: ["Mara", "Alicia", "Nia", "Hana", "Lucia", "Priya", "Camila", "Imani", "Noor", "Paola", "Renee", "Tasha", "Elena", "Keisha", "Marisol", "Dana"],
 };
 
-const LAST = ["Crowe", "Hale", "Voss", "Okonkwo", "Sato", "Reyes", "Shah", "Brennan", "Quill", "Adeyemi", "Marlow", "Park", "Ibarra", "Nguyen", "Keller", "Dunn", "Vasquez", "Cho"];
-
-const RING: Record<Gender, string[]> = {
-  man: ["Kid Circuit", "The Appointment", "Red Mile", "Honest Work", "Lane Splitter", "County Line", "Glass Jaw", "Night Shift", "Blue Collar", "The Extra Hour", "Iron Debt", "House Money"],
-  woman: ["Kid Circuit", "Last Call", "Paper Cut", "The Extra Hour", "County Line", "Night Shift", "Glass Jaw", "House Money", "Red Mile", "Blue Collar", "Honest Work", "The Appointment"],
-};
+const LAST = ["Hale", "Boone", "Okonkwo", "Sato", "Reyes", "Shah", "Brennan", "Adeyemi", "Marlow", "Ibarra", "Nguyen", "Keller", "Dunn", "Vasquez", "Cho", "Ralston", "Pike", "Crowe"];
 
 export interface NamedMove {
   move: string;
@@ -428,7 +424,7 @@ export function parentCards(): ParentCard[] {
     .map((w) => ({
       id: w.id,
       name: w.name,
-      ringName: w.ringName,
+      ringName: dressedSeedName(w),
       promotionId: w.promotionId,
       popularity: w.popularity,
       age: w.age,
@@ -477,8 +473,70 @@ export function rollRealName(gender: Gender, rng = Math.random) {
   return `${pick(FIRST[gender], rng)} ${pick(LAST, rng)}`;
 }
 
-export function rollRingName(gender: Gender, rng = Math.random) {
-  return pick(RING[gender], rng);
+export function rollRingName(
+  gender: Gender,
+  rng = Math.random,
+  opts?: { style?: Style; alignment?: Alignment; lookId?: LookId; realName?: string },
+) {
+  return rollKayfabe(
+    opts?.style ?? "allrounder",
+    opts?.alignment ?? "face",
+    opts?.lookId ?? (gender === "woman" ? "highflyer" : "brawler"),
+    gender,
+    opts?.realName?.trim() || rollRealName(gender, rng),
+    rng,
+  );
+}
+
+export function howIStarted(input: {
+  backgroundId: StarBackgroundId;
+  ringName: string;
+  realName: string;
+  hometown: string;
+  gymName: string;
+  gymCity: string;
+  parentRingName?: string | null;
+}) {
+  const ring = input.ringName.trim() || input.realName.trim() || "the new kid";
+  const town = input.hometown.trim() || input.gymCity;
+  const gym = input.gymName;
+  const city = input.gymCity;
+  const parent = input.parentRingName?.trim();
+  const stories: Record<StarBackgroundId, { title: string; body: string }> = {
+    "no-name": {
+      title: "How I started",
+      body: `Nobody had a tape of ${input.realName}. ${town} did not know the name. I paid ${gym} in cash and mopped after class. The first night they let me bump, the ring still felt rented. I walked in as ${ring}.`,
+    },
+    "high-school": {
+      title: "How I started",
+      body: `Friday nights were football, wrestling, or a track meet. The body showed up before the gimmick did. A coach told me the ring was the same sport with a crowd. I drove to ${city} and asked ${gym} for a tryout. They taped my ankles and called me ${ring}.`,
+    },
+    college: {
+      title: "How I started",
+      body: `I knew how to be coached. I did not know a crowd. The scholarship ended and the trainer said the next room was a wrestling school, not a weight room. ${gym} in ${city} took the call. I walked in as ${ring}, still waiting for somebody to tell me the finish.`,
+    },
+    "indy-kid": {
+      title: "How I started",
+      body: `VFW halls already. I could go twelve and the name still died at the county line. ${town} paid in gas money and a handshake. I came to ${gym} because the next town needed a worker who could sell and not miss the cue. The sheet says ${ring}.`,
+    },
+    catch: {
+      title: "How I started",
+      body: `Holds before breakfast. I could chain. I could not talk yet. ${gym} wanted the amateur base, then the bump. ${city} is where I learned a wristlock is not a match until somebody sells it. I walked in as ${ring}.`,
+    },
+    "lucha-kid": {
+      title: "How I started",
+      body: `I learned the dive before the lockup. The knees will invoice me later. ${gym} in ${city} trains honor, then velocity. They asked for a mask name. I gave them ${ring}. The first tope either lands or the floor collects.`,
+    },
+    "second-gen": {
+      title: "How I started",
+      body: `${parent || "A parent"} already works. Doors open that a no-name never sees. The room still has to believe me. I grew up backstage in ${town}, then asked ${gym} to treat me like anybody else who paid. The sheet says ${ring}. The last name is the part I have to earn.`,
+    },
+    nepo: {
+      title: "How I started",
+      body: `Money, a last name, and a soft landing. The wrestling is the part I skipped. Somebody paid ${gym} to take me. ${city} already knew the family. I walked in as ${ring} with a clean bag and no receipts. The locker room will check the work, not the check.`,
+    },
+  };
+  return stories[input.backgroundId] ?? stories["no-name"];
 }
 
 export function rollMoveName(list: NamedMove[], move: string, rng = Math.random) {

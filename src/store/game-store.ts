@@ -165,6 +165,7 @@ import {
   starSign as takeStarCall,
   starSkipMorning,
   starNightStep,
+  starCloseOpening,
   starTakeCard,
   starTakeFaction,
   starTrain as drillStar,
@@ -304,6 +305,7 @@ interface GameStore extends GameSave {
   starAct: (id: string) => void;
   starPitch: (opponentId: string) => void;
   starSkipMorning: () => void;
+  starCloseOpening: () => void;
   starNight: () => void;
   starTakeCard: (cardId: string | null) => void;
   starAcceptDate: () => void;
@@ -444,6 +446,7 @@ const ACTIONS = [
   "starAct",
   "starPitch",
   "starSkipMorning",
+  "starCloseOpening",
   "starNight",
   "starTakeCard",
   "starAcceptDate",
@@ -1440,6 +1443,11 @@ export const useGameStore = create<GameStore>()(
       starSkipMorning: () => {
         const s = snapshot(get());
         starSkipMorning(s);
+        set({ ...s });
+      },
+      starCloseOpening: () => {
+        const s = snapshot(get());
+        starCloseOpening(s);
         set({ ...s });
       },
       starNight: () => {

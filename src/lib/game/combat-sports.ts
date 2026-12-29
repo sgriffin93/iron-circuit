@@ -3,6 +3,7 @@ import { pushMail } from "./mail";
 import { inflictInjury, INJURY_KINDS } from "./injuries";
 import { seedContract } from "./contracts";
 import { assignMissingPortraits } from "./portrait";
+import { dressRingNames } from "./ring-names";
 import { chance, clamp, irand, pick, uid } from "./rng";
 import { NEWS_CAP } from "./types";
 import type {
@@ -738,6 +739,7 @@ function makeJumper(s: GameSave, rng: () => number, kind: "college" | "hs" | "bo
   attachMarks(w, marks, true, rng);
   w.combat!.desire = clamp((w.combat?.desire ?? 50) + 12, 40, 94);
   s.wrestlers[w.id] = w;
+  dressRingNames(s.wrestlers);
   return w;
 }
 

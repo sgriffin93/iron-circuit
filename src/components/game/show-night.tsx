@@ -1,8 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { Panel } from "@/components/game/bits";
-import { CardArt } from "@/components/game/card-art";
 import { WorkerPortrait } from "@/components/game/portrait";
-import { cardById } from "@/lib/game/ring-cards";
 import { venueBg } from "@/lib/game/show-night";
 import { formatMoney } from "@/lib/game/booking";
 import type { StarNight, Wrestler } from "@/lib/game/types";
@@ -15,7 +13,7 @@ const STEP_LABEL: Record<StarNight["step"], string> = {
   gorilla: "Gorilla",
   merch: "Merch table",
   payout: "The envelope",
-  cards: "The bag",
+  cards: "The notes",
 };
 
 function VenueScene({ night }: { night: StarNight }) {
@@ -166,36 +164,18 @@ export function ShowNight({ you, opp }: { you: Wrestler; opp: Wrestler | null })
             {night.shorted ? ` The promoter shorted ${formatMoney(night.shorted)}.` : ""}
           </p>
           <Button className="poster mt-3 w-full tracking-widest" onClick={step}>
-            {night.cardOffer.length ? "See what you learned" : "Hear the notes"}
+            Hear the notes
           </Button>
         </Panel>
       ) : null}
 
       {night.step === "cards" ? (
-        <div className="space-y-2">
-          <Panel>
-            <h2 className="poster text-xl">One card for the bag</h2>
-            <p className="mt-2 text-sm text-muted">Take one, or leave it. A thinner deck brings the signature back around.</p>
-          </Panel>
-          <div className="grid gap-2">
-            {night.cardOffer.map((id) => {
-              const card = cardById(id);
-              if (!card) return null;
-              return (
-                <button key={id} type="button" className="night-card" onClick={() => take(id)}>
-                  <CardArt cardKey={id} className="hand-art" />
-                  <span>
-                    <span className="poster block text-lg leading-none">{card.title}</span>
-                    <span className="mt-1 block text-sm text-muted">{card.blurb}</span>
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-          <Button variant="ghost" className="w-full" onClick={() => take(null)}>
-            Leave it
+        <Panel>
+          <h2 className="poster text-xl">Night's done</h2>
+          <Button className="poster mt-3 w-full tracking-widest" onClick={() => take(null)}>
+            Hear the notes
           </Button>
-        </div>
+        </Panel>
       ) : null}
     </div>
   );

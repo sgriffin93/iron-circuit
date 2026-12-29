@@ -56,10 +56,10 @@ adb install -r android/app/build/outputs/apk/debug/app-debug.apk
 
 ## Already in the match
 
-The bout runs on the booked minute clock, not a four-act checklist. On top, underneath, or fifty-fifty changes the hand. Fire builds while you sell. Three connected offense spots pop the building. A cover opens a live count. A botch does not burn the clock.
+The bout runs on the booked minute clock, not a four-act checklist. On top, underneath, or fifty-fifty changes the called spots. Fire builds while you sell. Three connected offense spots pop the building. A cover opens a live count. A botch does not burn the clock.
 
-Live the Life only: the Cards tab holds a basic deck, up to five signatures, and one finisher. Matches deal from that collection. Attacks, showtime, and defense. High-risk and momentum cards fit different styles. The booker still decides the finish. Run the City matches are unchanged.
+Live the Life matches are called spots. On top you set up, hit the hot payoff, or feed. Underneath you bump, sell, look for hope, or fire up. The booker still decides the finish. Run the City matches are unchanged.
 
-An indie night is the drive, the building, the locker room, gorilla, the match, the merch table, and the envelope. Weekdays book less often. Stay home too long and the towns forget you. After the notes you can take one new card or leave the bag thin.
+A new career opens with a how-I-started story from the life you picked. An indie night is the drive, the building, the locker room, gorilla, the match, the merch table, and the envelope. Weekdays book less often. Stay home too long and the towns forget you.
 
 Check for updates on the title screen or the Live the Life file. The checker reads `version.json` on GitHub and links the APK when a newer build is out.

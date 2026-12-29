@@ -1,4 +1,5 @@
 import { STYLE_DEFAULTS } from "./data";
+import { dressRingNames } from "./ring-names";
 import { LOCAL_POOL } from "./local-talent";
 import { seedPersonality } from "./personality";
 import { seedContract } from "./contracts";
@@ -208,6 +209,7 @@ export function tickArrivals(s: GameSave, rng: () => number) {
   const w = makeProspect(s, rng);
   if (!w) return;
   s.wrestlers[w.id] = w;
+  dressRingNames(s.wrestlers);
   s.news.unshift({
     id: uid("arr", rng),
     week: s.week,

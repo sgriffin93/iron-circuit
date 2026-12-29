@@ -6,7 +6,6 @@ import { CompanyLogo } from "@/components/game/company-logo";
 import { Field, Money, NumberField, ThemeToggle } from "@/components/game/office-bits";
 import { WorkerPortrait } from "@/components/game/portrait";
 import { SaveLoadButton } from "@/components/game/save-load";
-import { RingDeckPanel } from "@/components/game/ring-deck";
 import { ShowNight } from "@/components/game/show-night";
 import { StoryDesk } from "@/components/game/story-desk";
 import { UpdateCheck } from "@/components/game/update-check";
@@ -27,6 +26,7 @@ import {
   gymById,
   gymsFor,
   heightLabel,
+  howIStarted,
   parentCards,
   promoFull,
   promoShort,
@@ -88,7 +88,6 @@ const TABS = [
   { id: "today", label: "Tonight" },
   { id: "gym", label: "Gym" },
   { id: "look", label: "Look" },
-  { id: "cards", label: "Cards" },
   { id: "calls", label: "Calls" },
   { id: "file", label: "File" },
 ] as const;
@@ -212,8 +211,8 @@ export function StarCreateScreen() {
   const startSuperstar = useGameStore((s) => s.startSuperstar);
   const setScreen = useGameStore((s) => s.setScreen);
   const [gender, setGender] = useState<Gender>("man");
-  const [name, setName] = useState("Alex Crowe");
-  const [ringName, setRingName] = useState("Alex Crowe");
+  const [name, setName] = useState("Marcus Hale");
+  const [ringName, setRingName] = useState("The Iron Kid");
   const [portraitId, setPortraitId] = useState("you-m-01");
   const [heightIn, setHeightIn] = useState(70);
   const [weightLb, setWeightLb] = useState(175);
@@ -242,6 +241,17 @@ export function StarCreateScreen() {
   const shape = startingShape(style, backgroundId);
   const parentGymId = parent ? GYM_FOR_PROMO[parent.promotionId] : null;
   const parentGym = parentGymId ? gymById(parentGymId) : null;
+  const started = howIStarted({
+    backgroundId,
+    ringName,
+    realName: name,
+    hometown,
+    gymName: gym.name,
+    gymCity: gym.city,
+    parentRingName: parent?.ringName ?? null,
+  });
+  const rollKayfabeNow = () =>
+    rollRingName(gender, Math.random, { style, alignment, lookId: face.lookId, realName: name });
 
   const applyFace = (nextId: string, forceSize: boolean) => {
     const next = facesFor(gender).find((f) => f.id === nextId) ?? facesFor(gender)[0];
@@ -349,7 +359,7 @@ export function StarCreateScreen() {
               variant="outline"
               className="w-11 shrink-0 px-0"
               aria-label="Randomize kayfabe name"
-              onClick={() => setRingName(rollRingName(gender))}
+              onClick={() => setRingName(rollKayfabeNow())}
             >
               <Dices size={16} aria-hidden />
             </Button>
@@ -359,8 +369,9 @@ export function StarCreateScreen() {
             variant="outline"
             className="w-full sm:w-auto"
             onClick={() => {
-              setName(rollRealName(gender));
-              setRingName(rollRingName(gender));
+              const nextName = rollRealName(gender);
+              setName(nextName);
+              setRingName(rollRingName(gender, Math.random, { style, alignment, lookId: face.lookId, realName: nextName }));
             }}
           >
             <Dices size={16} aria-hidden /> Both names
@@ -457,6 +468,10 @@ export function StarCreateScreen() {
           ))}
         </div>
         <p className="mt-3 max-w-xl text-sm text-muted">{bg.blurb}</p>
+        <div className="mt-3 max-w-xl rounded-xl border border-border bg-surface p-3">
+          <p className="text-xs uppercase tracking-widest text-subtle">{started.title}</p>
+          <p className="mt-2 text-sm text-fg">{started.body}</p>
+        </div>
         <div className="mt-3 max-w-xl rounded-xl border border-border bg-surface p-3">
           <p className="text-xs uppercase tracking-widest text-subtle">Walking in</p>
           <p className="mt-1 text-sm text-fg">
@@ -672,6 +687,7 @@ export function StarDesk() {
   const seed = useGameStore((s) => s.seed);
   const promotions = useGameStore((s) => s.promotions);
   const setScreen = useGameStore((s) => s.setScreen);
+  const closeOpening = useGameStore((s) => s.starCloseOpening);
   const [tab, setTab] = useState<TabId>("today");
   const nightStep = road?.step ?? "";
 
@@ -697,6 +713,21 @@ export function StarDesk() {
   const room = useGameStore.getState();
   const freedom = freedomOf(room);
   const phaseLine = `${lifeLabel(lifeOf(useGameStore.getState()))}${dayPhase === "pm" ? " · Night" : " · Morning"}`;
+
+  if (star.opening) {
+    return (
+      <div className="office-root">
+        <div className="office-main hud-safe">
+          <p className="text-xs uppercase tracking-[0.28em] text-subtle">Live the Life</p>
+          <h1 className="page-mark mt-2">{star.opening.title}</h1>
+          <p className="mt-4 max-w-xl text-sm text-fg">{star.opening.body}</p>
+          <Button className="poster mt-8 tracking-widest" onClick={() => closeOpening()}>
+            Walk into the gym
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="office-root">
@@ -759,7 +790,6 @@ export function StarDesk() {
           {tab === "today" ? <Tonight you={you} freedom={freedom} /> : null}
           {tab === "gym" ? <Gym /> : null}
           {tab === "look" ? <Look you={you} freedom={freedom} /> : null}
-          {tab === "cards" ? <RingDeckPanel you={you} /> : null}
           {tab === "calls" ? <Calls /> : null}
           {tab === "file" ? <File you={you} freedom={freedom} /> : null}
         </div>

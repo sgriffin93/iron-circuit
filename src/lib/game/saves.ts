@@ -22,6 +22,7 @@ import { ensureCollection } from "./card-packs";
 import { archetypeOf, keyDeck, keyTalent } from "./key-talent";
 import type { GameSave, PlayerRole } from "./types";
 import { SAVE_VERSION } from "./types";
+import { dressRingNames } from "./ring-names";
 import { emptySave, injectWorld } from "./world";
 
 export const SLOT_COUNT = 6;
@@ -251,6 +252,7 @@ export function reviveSave(raw: GameSave): GameSave {
       }
     }
   }
+  if (next.wrestlers) dressRingNames(next.wrestlers);
   return next;
 }
 

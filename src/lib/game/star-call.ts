@@ -1,7 +1,7 @@
 import { clamp, irand } from "./rng";
 import { ROLE_META, crewOf, staffWithRole } from "./staff";
 import { productOf } from "./product";
-import { cycleCard, dealFromDeck, ensureRingDeck, spendCard } from "./ring-cards";
+import { cycleCard, ensureRingDeck, spendCard } from "./ring-cards";
 import { comboFor } from "./key-talent";
 import { voiceOf } from "./voices";
 import type {
@@ -1287,11 +1287,6 @@ function flowCard(i: number, card: Omit<SpotCard, "id">): SpotCard {
 }
 
 function dealFlow(call: LiveCall, you: Wrestler, opp: Wrestler, rng: () => number): SpotCard[] {
-  if (you.isPlayer) {
-    ensureRingDeck(you);
-    const dealt = dealFromDeck(call, you, rng);
-    if (dealt.length) return dealt;
-  }
   const control: RingControl = call.control || "fifty-fifty";
   void opp;
   const limb = (call.limb || "arm") === "knee" ? "Knee" : (call.limb || "arm") === "back" ? "Back" : (call.limb || "arm") === "ribs" ? "Ribs" : "Arm";
@@ -2195,7 +2190,7 @@ function openBeat(call: LiveCall, you: Wrestler, rng: () => number, opp: Wrestle
   call.phase = calling ? "call" : "perform";
   const script =
     call.freedom === "script" && !call.youLead
-      ? " One card is the agent's. The rest are audibles."
+        ? " One spot is the agent's. The rest are audibles."
       : call.freedom === "leeway" && !call.youLead
         ? " Leeway. Off the walk-through is a small mark."
         : "";
@@ -2499,9 +2494,8 @@ export function chooseStarCall(match: MatchState, id: string, wrestlers: Record<
   }
   if (id === "breath" && (phase === "perform" || phase === "call" || phase === "choose")) {
     next.wind = clamp((next.wind ?? 80) + 12, 0, windCeil(next));
-    dealFromDeck(next, who.you, rng);
-    next.phase = phase;
-    next.instruction = "You caught your breath. Play a card you can still afford.";
+    openBeat(next, who.you, rng, who.opp);
+    next.instruction = "You caught your breath. Call the next spot.";
     return { ...match, call: next, crowd: next.crowd, quality: next.quality };
   }
   if (id.startsWith("cycle:") && (phase === "perform" || phase === "call" || phase === "choose")) {

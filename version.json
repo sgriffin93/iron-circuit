@@ -1,5 +1,5 @@
 {
-  "version": "1.4.0",
-  "notes": "Live the Life nights run the road, the building, the merch table, and a card for the bag. Matches show intent and playable cards.",
+  "version": "1.5.0",
+  "notes": "Live the Life matches are called spots, not a card hand. New careers open with a how-I-started story from the life you picked. Ring names now sound like wrestling names.",
   "apk": "https://github.com/sgriffin93/iron-circuit/raw/main/iron-circuit-debug.apk"
 }
