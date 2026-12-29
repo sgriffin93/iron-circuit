@@ -1711,11 +1711,11 @@ function stanceOf(call: LiveCall): ExecutionStance {
 export function beatJob(call: LiveCall) {
   if (call.phase === "finish" || call.goingHome) return "The finish. The building has to be ready.";
   const act = call.beats[call.cursor]?.act;
-  if (act === "heat" || act === "cutoff") return "Heat. Wear the limb. Small cards, not the finish.";
+  if (act === "heat" || act === "cutoff") return "Heat. Wear the limb. Save the finish.";
   if (act === "hope") return "Hope. Sell it. The fire you bank comes back later.";
   if (act === "comeback") return "Comeback. Spend the fire.";
   if (act === "false") return "Near fall. Don't go home yet.";
-  return "Feel-out. Tie up. Keep the big cards in the bag.";
+  return "Feel-out. Tie up. Save the big spots.";
 }
 
 export function opponentIntent(call: LiveCall, oppName: string) {

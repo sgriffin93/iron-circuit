@@ -1,4 +1,4 @@
-import { COMPANY_OWNERS, daysInMonth } from "./booking-data";
+import { COMPANY_OWNERS, daysInMonth, weekdayOf } from "./booking-data";
 import { isDevelopmentalPromo, openHandshake, stampContract } from "./contracts";
 import { tickPress } from "./press";
 import { tickStories } from "./stories";
@@ -515,7 +515,7 @@ function makeBooking(s: GameSave, promo: Promotion, you: Wrestler, rng: () => nu
   const date = starDate(promo, you, forced ? [forced] : pool, rng, school, forced, star.feud, rival, pool, leaving);
   const pole = stampTentpole(s, promo, you, date, Boolean(forced));
   const names =
-  school ? ["Open mat", "Saturday class"] : date.showKind === "event" ? [`${promo.shortName} — the big building`, promo.shortName] : ["House show", promo.shortName];
+  school ? (weekdayOf(s.year, s.month, s.day) === 6 ? ["Saturday class", "Open mat"] : ["Open mat", "Class"]) : date.showKind === "event" ? [`${promo.shortName} — the big building`, promo.shortName] : ["House show", promo.shortName];
   const booker = promo.bookerName || "The booker";
   const note = forced ?
   `You pitched ${forced.ringName}. ${booker} took the name. The finish is still theirs. ${date.note}` :

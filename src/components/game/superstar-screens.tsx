@@ -345,7 +345,11 @@ export function StarCreateScreen() {
               variant="outline"
               className="w-11 shrink-0 px-0"
               aria-label="Randomize real name"
-              onClick={() => setName(rollRealName(gender))}
+              onClick={() => {
+                const nextName = rollRealName(gender);
+                setName(nextName);
+                setRingName(rollRingName(gender, Math.random, { style, alignment, lookId: face.lookId, realName: nextName }));
+              }}
             >
               <Dices size={16} aria-hidden />
             </Button>
@@ -715,11 +719,26 @@ export function StarDesk() {
   const phaseLine = `${lifeLabel(lifeOf(useGameStore.getState()))}${dayPhase === "pm" ? " · Night" : " · Morning"}`;
 
   if (star.opening) {
+    const bg =
+      you.background === "Lucha kid"
+        ? "/sprites/bg/ring.jpg"
+        : you.background === "Indie kid"
+          ? "/sprites/bg/indie.jpg"
+          : you.background === "Second generation"
+            ? "/sprites/bg/gym-locker.jpg"
+            : you.background === "Nepo baby"
+              ? "/sprites/bg/gym-office.jpg"
+              : you.background === "College athlete"
+                ? "/sprites/bg/gym.jpg"
+                : "/sprites/bg/gym-iron.jpg";
     return (
-      <div className="office-root">
-        <div className="office-main hud-safe">
+      <div className="relative min-h-dvh overflow-hidden bg-bg">
+        <img src={bg} alt="" className="absolute inset-0 h-full w-full object-cover" />
+        <div className="absolute inset-0 bg-gradient-to-t from-bg via-bg/85 to-bg/40" />
+        <div className="office-main hud-safe relative z-10">
           <p className="text-xs uppercase tracking-[0.28em] text-subtle">Live the Life</p>
           <h1 className="page-mark mt-2">{star.opening.title}</h1>
+          <p className="mt-2 text-sm text-muted">{you.ringName} · {you.background}</p>
           <p className="mt-4 max-w-xl text-sm text-fg">{star.opening.body}</p>
           <Button className="poster mt-8 tracking-widest" onClick={() => closeOpening()}>
             Walk into the gym

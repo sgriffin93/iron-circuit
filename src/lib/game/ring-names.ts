@@ -1,22 +1,22 @@
 import type { Alignment, Gender, LookId, Style, Wrestler } from "./types";
 
 const KEEP =
-  /\b(the|kid|el|la|rey|reina|captain|doc|doctor|iron|pretty|lucky|hammer|anvil|king|queen|mr|ms|miss|sir|lady|masked|professor|brother|sister|jaguar|luna|brick|flash|sky|hold|hook|wrecker|butcher|scrap|county|mean|dirty|cold|slick|cheap|heavy|late|honest|workhorse|problem|hauler|invoice|receipt|lock|dive|cheat|quiet|fast|mad|wild|big|stone|macho|nature|priestess|mercy|rosa|del|sol|rook|peck|architect|switch|scientific|chain|hard|low|hand|street|mark)\b/i;
+  /\b(the|kid|el|la|rey|reina|captain|doc|doctor|iron|pretty|lucky|hammer|anvil|king|queen|mr|ms|miss|sir|lady|masked|professor|brother|sister|jaguar|luna|brick|flash|sky|hold|hook|wrecker|butcher|scrap|county|mean|dirty|cold|slick|cheap|heavy|late|honest|workhorse|problem|hauler|invoice|receipt|lock|dive|cheat|quiet|fast|mad|wild|big|stone|macho|nature|priestess|mercy|rosa|del|sol|rook|peck|architect|switch|scientific|chain|hard|hardway|low|hand|street|mark|comet|outlaw|brawler|shooter)\b/i;
 
 const FACE: Record<Style, string[]> = {
-  powerhouse: ["Iron", "Brick", "The Hauler", "Anvil"],
-  technician: ["The Hold", "Professor", "Chain", "Scientific"],
-  highflyer: ["Kid", "Flash", "Sky", "The Dive"],
-  brawler: ["Hard", "County", "Scrap", "The Scrap"],
-  allrounder: ["The Workhorse", "Honest", "Main Street", "The Hand"],
+  powerhouse: ["Iron", "Brick", "Anvil", "The Hauler"],
+  technician: ["The Hold", "Professor", "The Chain", "Doc"],
+  highflyer: ["Kid", "Flash", "Sky", "The Comet"],
+  brawler: ["Hardway", "County", "Scrap", "The Brawler"],
+  allrounder: ["The Shooter", "Captain", "Pretty", "The Iron"],
 };
 
 const HEEL: Record<Style, string[]> = {
-  powerhouse: ["The Wrecker", "Mean", "The Invoice", "Heavy"],
-  technician: ["The Hook", "Cold", "The Lock", "Quiet"],
-  highflyer: ["The Cheat", "Slick", "Cheap", "The Dive"],
-  brawler: ["Dirty", "The Butcher", "Low", "The Receipt"],
-  allrounder: ["The Problem", "Slick", "The Mark", "Late"],
+  powerhouse: ["The Wrecker", "Mean", "Heavy", "The Anvil"],
+  technician: ["The Hook", "Cold", "The Lock", "Professor"],
+  highflyer: ["The Cheat", "Slick", "The Dive", "Pretty"],
+  brawler: ["Dirty", "The Butcher", "Mad", "The Receipt"],
+  allrounder: ["The Problem", "Slick", "The Outlaw", "Mean"],
 };
 
 const LUCHA_MEN = ["El", "Rey"];
@@ -79,7 +79,8 @@ function pickName(w: KayfabeSeed) {
   const pool = (heel ? HEEL : FACE)[w.style] ?? FACE.allrounder;
   const tag = pool[hash(w.id) % pool.length]!;
   if (tag === "Kid") return `The ${last} Kid`;
-  if (tag === "Professor" || tag === "Scientific") return `${tag} ${last}`;
+  if (tag === "The Iron") return "The Iron Kid";
+  if (tag === "Professor" || tag === "Doc" || tag === "Captain" || tag === "Pretty") return `${tag} ${last}`;
   if (tag.startsWith("The ")) return `${tag} ${last}`;
   return `${tag} ${last}`;
 }
