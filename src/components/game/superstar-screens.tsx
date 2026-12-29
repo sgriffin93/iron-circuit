@@ -734,7 +734,7 @@ export function StarDesk() {
     return (
       <div className="relative min-h-dvh overflow-hidden bg-bg">
         <img src={bg} alt="" className="absolute inset-0 h-full w-full object-cover" />
-        <div className="absolute inset-0 bg-gradient-to-t from-bg via-bg/85 to-bg/40" />
+        <div className="absolute inset-0 bg-gradient-to-t from-bg via-bg/90 to-bg/75" />
         <div className="office-main hud-safe relative z-10">
           <p className="text-xs uppercase tracking-[0.28em] text-subtle">Live the Life</p>
           <h1 className="page-mark mt-2">{star.opening.title}</h1>

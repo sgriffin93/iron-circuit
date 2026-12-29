@@ -1,5 +1,5 @@
 import { PROMOTION_DEFS, STYLE_DEFAULTS } from "./data";
-import { dressedSeedName, rollKayfabe } from "./ring-names";
+import { dressedSeedName } from "./ring-names";
 import { clamp } from "./rng";
 import { STAT_KEYS, type Alignment, type Gender, type LookId, type StatKey, type Stats, type Style } from "./types";
 import { WORLD_SEEDS } from "./world-roster";
@@ -473,19 +473,69 @@ export function rollRealName(gender: Gender, rng = Math.random) {
   return `${pick(FIRST[gender], rng)} ${pick(LAST, rng)}`;
 }
 
+const BILLED: Record<Gender, string[]> = {
+  man: [
+    "The Iron Kid",
+    "Kid Flash",
+    "The Butcher",
+    "Captain Redd",
+    "Doc Hollis",
+    "The Hammer",
+    "Mad Dog",
+    "The Outlaw",
+    "Hardway",
+    "The Shooter",
+    "The Anvil",
+    "Sky High",
+    "The Hook",
+    "Cold Steel",
+    "The Wrecker",
+    "County Champ",
+    "Pretty Lane",
+    "The Comet",
+  ],
+  woman: [
+    "The Iron Kid",
+    "Kid Flash",
+    "Pretty Lane",
+    "The Butcher",
+    "Captain Redd",
+    "Doc Hollis",
+    "The Hammer",
+    "Mad Dog",
+    "The Outlaw",
+    "Hardway",
+    "The Shooter",
+    "Sky High",
+    "The Hook",
+    "Lady Luck",
+    "The Wrecker",
+    "County Champ",
+    "Cold Steel",
+    "The Comet",
+  ],
+};
+
+const BILLED_LUCHA: Record<Gender, string[]> = {
+  man: ["El Rayo", "Rey Fuego", "El Sombra", "Rey Trueno", "El Hierro", "Rey del Norte"],
+  woman: ["La Sombra", "Reina del Sol", "La Fuego", "Reina Trueno", "La Hierro", "Reina del Norte"],
+};
+
 export function rollRingName(
   gender: Gender,
   rng = Math.random,
   opts?: { style?: Style; alignment?: Alignment; lookId?: LookId; realName?: string },
 ) {
-  return rollKayfabe(
-    opts?.style ?? "allrounder",
-    opts?.alignment ?? "face",
-    opts?.lookId ?? (gender === "woman" ? "highflyer" : "brawler"),
-    gender,
-    opts?.realName?.trim() || rollRealName(gender, rng),
-    rng,
-  );
+  if (opts?.lookId === "lucha") return pick(BILLED_LUCHA[gender], rng);
+  const billed = pick(BILLED[gender], rng);
+  const last = opts?.realName?.trim().split(/\s+/).filter(Boolean).at(-1);
+  if (last && rng() < 0.35) {
+    if (billed === "Kid Flash" || billed === "The Iron Kid") return `The ${last} Kid`;
+    if (billed.startsWith("Doc ") || billed.startsWith("Captain ") || billed.startsWith("Pretty ")) {
+      return `${billed.split(" ")[0]} ${last}`;
+    }
+  }
+  return billed;
 }
 
 export function howIStarted(input: {
