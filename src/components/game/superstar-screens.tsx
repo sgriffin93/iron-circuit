@@ -8,6 +8,7 @@ import { WorkerPortrait } from "@/components/game/portrait";
 import { SaveLoadButton } from "@/components/game/save-load";
 import { ShowNight } from "@/components/game/show-night";
 import { StoryDesk } from "@/components/game/story-desk";
+import { chapterJob, chapterLabel, playerStory } from "@/lib/game/stories";
 import { UpdateCheck } from "@/components/game/update-check";
 import { dateLabel, formatMoney } from "@/lib/game/booking";
 import { seedCode } from "@/lib/game/rng";
@@ -1233,11 +1234,22 @@ function Tonight({ you, freedom }: { you: Wrestler; freedom: StarFreedom }) {
                 Hurt. {days} day{days === 1 ? "" : "s"} left. {talking ? "You can still take the mic, or sit." : "Tape it, or take the note."}
               </p>
             ) : null}
-            {useGameStore.getState().star?.feud ? (
-              <p className="mt-2 text-sm text-muted">
-                Program. Week {useGameStore.getState().star?.feud?.week} of {useGameStore.getState().star?.feud?.totalWeeks}.
-              </p>
-            ) : null}
+            {(() => {
+              const story = playerStory(useGameStore.getState());
+              if (story) {
+                return (
+                  <p className="mt-2 text-sm text-muted">
+                    {chapterLabel(story.chapter)}. {chapterJob(story.chapter)}
+                  </p>
+                );
+              }
+              const feud = useGameStore.getState().star?.feud;
+              return feud ? (
+                <p className="mt-2 text-sm text-muted">
+                  Program. Week {feud.week} of {feud.totalWeeks}.
+                </p>
+              ) : null;
+            })()}
           </div>
         </div>
         <p className="mt-3 text-sm text-fg">{roomWord(room)}</p>

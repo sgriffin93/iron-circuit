@@ -1,6 +1,7 @@
 import { clamp, irand } from "./rng";
 import { ROLE_META, crewOf, staffWithRole } from "./staff";
 import { productOf } from "./product";
+import { chapterLabel, playerStory, storyOpponentId, storyTonight } from "./stories";
 import { cycleCard, ensureRingDeck, spendCard } from "./ring-cards";
 import { comboFor } from "./key-talent";
 import { voiceOf } from "./voices";
@@ -394,7 +395,7 @@ export function ringMeeting(s: GameSave, freedom: StarFreedom): RingMeeting | nu
   const promo = booking ? s.promotions[booking.promotionId] : null;
   if (!booking || !you || !opp || !promo || booking.ask === "talk" || booking.kind === "promo") return null;
   const ask = booking.ask === "do-the-job" || booking.ask === "draw" ? booking.ask : "go-over";
-  const school = s.phase === "school" || promo.size === "school" || booking.kind === "spar";
+  const school = s.phase === "school" || booking.kind === "spar";
   const office = officeVoice(s, promo.id, school);
   const minutes = Math.max(6, Math.round(booking.minutes || 10));
   const days = you.injuredWeeks ?? 0;
@@ -836,7 +837,7 @@ export function buildStarCall(s: GameSave, freedom: StarFreedom, rng: () => numb
   const crew = crewOf(s, promo.id);
   const product = productOf(promo);
   const minutes = Math.max(6, Math.round(s.star?.booking?.minutes || 10));
-  const school = match.stipulation === "spar" || promo.size === "school";
+  const school = s.phase === "school" || match.stipulation === "spar" || s.star?.booking?.kind === "spar";
   const place = school ? "class" : promo.size === "global" || promo.size === "national" ? "television" : "house show";
   const office = officeVoice(s, promo.id, school);
   const ask = match.bookedFinish === "do-the-job" || match.bookedFinish === "draw" ? match.bookedFinish : "go-over";
@@ -847,8 +848,14 @@ export function buildStarCall(s: GameSave, freedom: StarFreedom, rng: () => numb
   const voice = voiceOf(crew.play.voiceId);
   const map = roster(you, opp, place, minutes);
   const pending: string[] = [];
+  const story = playerStory(s);
+  const storyOpp = story ? storyOpponentId(s, story) : null;
+  const storyLine = story && storyOpp === opp.id ? `${storyTonight(s)} ${story.question}` : story ? storyTonight(s) : "";
   if (crew.announcer && !school) {
     pending.push(say(crew.announcer, `The following contest is scheduled for one fall. ${you.ringName} versus ${opp.ringName}.`));
+  }
+  if (story && storyOpp === opp.id && !school) {
+    pending.push(say(crew.play.name, `${chapterLabel(story.chapter)}. ${story.question}`));
   }
   pending.push(say(crew.play.name, school ? `Open mat. ${you.ringName} and ${opp.ringName}.` : fill(pick(rng, voice.open), map)));
   if (crew.color && rng() < 0.7) {
@@ -882,7 +889,8 @@ export function buildStarCall(s: GameSave, freedom: StarFreedom, rng: () => numb
   if (cardSlot === "curtain-jerker") crowd = clamp(Math.round(crowd * 0.55), 8, 40);
   return {
     mode,
-    roomLine: `${roomCopy(plan, freedom, opp, school)}${taped ? ` You're taped. Gas tank stops at 62. Blow-up is 36. The heat is ${limbWord(plan.limb)}.` : ""}${booking?.tentpoleKind === "gauntlet" ? " Gauntlet. Three stages. You stay in." : ""}`,
+    roomLine: `${storyLine ? `${storyLine} ` : ""}${roomCopy(plan, freedom, opp, school)}${taped ? ` You're taped. Gas tank stops at 62. Blow-up is 36. The heat is ${limbWord(plan.limb)}.` : ""}${booking?.tentpoleKind === "gauntlet" ? " Gauntlet. Three stages. You stay in." : ""}`,
+    storyLine,
     pbp: school ? (promo.id === "iva" ? "Doc Crowe" : office.name) : crew.play.name,
     color: school ? null : (crew.color?.name ?? null),
     voiceId: crew.play.voiceId,

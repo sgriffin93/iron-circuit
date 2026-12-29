@@ -1,5 +1,5 @@
 import { Panel } from "@/components/game/bits";
-import { crowdStanding, pendingStoryAsk, storiesForPlayer } from "@/lib/game/stories";
+import { chapterJob, crowdStanding, pendingStoryAsk, storiesForPlayer } from "@/lib/game/stories";
 import type { GameSave, StoryFile } from "@/lib/game/types";
 import { useGameStore } from "@/store/game-store";
 
@@ -80,13 +80,12 @@ export function StoryDesk({ ask = true }: { ask?: boolean }) {
             {KIND_LABEL[story.kind]} · {CHAPTER_LABEL[story.chapter]}
           </p>
           <h3 className="poster mt-1 text-xl">{story.name}</h3>
-          <p className="mt-2 text-sm text-fg">{story.question}</p>
+          <p className="mt-2 text-sm text-fg">{chapterJob(story.chapter)}</p>
+          <p className="mt-1 text-sm text-fg">{story.question}</p>
           <p className="mt-1 text-sm text-muted">
             {names(save, story.sideA)} vs {names(save, story.sideB)}
           </p>
-          <p className="mt-1 text-xs text-subtle">
-            Heat {story.heat} · Fresh {story.freshness} · {story.kayfabe}
-          </p>
+          <p className="mt-1 text-xs text-subtle">{story.kayfabe}</p>
           {story.facts.length ? (
             <p className="mt-2 text-sm text-muted">{story.facts.at(-1)?.text}</p>
           ) : null}

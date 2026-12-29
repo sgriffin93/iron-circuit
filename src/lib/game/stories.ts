@@ -7,6 +7,7 @@ import type {
   ProductId,
   Promotion,
   PromotionSize,
+  StarFeudPhase,
   StoryChapter,
   StoryFile,
   StoryKind,
@@ -439,6 +440,197 @@ function involved(s: GameSave, story: StoryFile) {
   return story.sideA.includes(id) || story.sideB.includes(id);
 }
 
+const CHAPTER_JOB: Record<StoryChapter, string> = {
+  spark: "First meeting. Don't settle it tonight.",
+  build: "The chase. A loss can still move this.",
+  turn: "The terms change. Someone else may enter.",
+  "go-home": "Face to face. The match is next.",
+  blowoff: "Settle it. The building came for this.",
+  aftermath: "The loser answers. Then the building moves on.",
+};
+
+const CHAPTER_LABEL: Record<StoryChapter, string> = {
+  spark: "Spark",
+  build: "Build",
+  turn: "Turn",
+  "go-home": "Go-home",
+  blowoff: "Blowoff",
+  aftermath: "Aftermath",
+};
+
+export function chapterJob(chapter: StoryChapter) {
+  return CHAPTER_JOB[chapter];
+}
+
+export function chapterLabel(chapter: StoryChapter) {
+  return CHAPTER_LABEL[chapter];
+}
+
+function otherSide(s: GameSave, story: StoryFile) {
+  const you = s.playerId;
+  if (!you) return null;
+  if (story.sideA.includes(you)) return story.sideB.find((id) => id !== you) ?? null;
+  if (story.sideB.includes(you)) return story.sideA.find((id) => id !== you) ?? null;
+  return null;
+}
+
+export function playerStory(s: GameSave) {
+  ensureStories(s);
+  if (s.mode !== "superstar" || !s.playerId) return null;
+  const mine = (s.stories ?? [])
+    .filter((story) => !story.ended && involved(s, story) && otherSide(s, story))
+    .sort((a, b) => b.heat - a.heat || Number(Boolean(b.titleId)) - Number(Boolean(a.titleId)));
+  return mine[0] ?? null;
+}
+
+export function storyOpponentId(s: GameSave, story = playerStory(s)) {
+  if (!story) return null;
+  return otherSide(s, story);
+}
+
+export function storyTonight(s: GameSave) {
+  const story = playerStory(s);
+  if (!story) return "";
+  const other = nameOf(s, storyOpponentId(s, story));
+  return `${chapterLabel(story.chapter)}. ${other}. ${chapterJob(story.chapter)}`;
+}
+
+function feudPhaseFor(chapter: StoryChapter): StarFeudPhase {
+  if (chapter === "spark") return "spark";
+  if (chapter === "go-home" || chapter === "aftermath") return "go-home";
+  if (chapter === "blowoff") return "blowoff";
+  return "build";
+}
+
+export function syncPlayerProgram(s: GameSave) {
+  if (s.mode !== "superstar" || !s.star) return;
+  const story = playerStory(s);
+  const oppId = story ? storyOpponentId(s, story) : null;
+  if (!story || !oppId) {
+    if (s.star.feud && s.star.feud.totalWeeks === 6) {
+      const rival = s.star.feud.opponentId;
+      const still = (s.stories ?? []).some(
+        (row) => !row.ended && involved(s, row) && (row.sideA.includes(rival) || row.sideB.includes(rival)),
+      );
+      if (!still) s.star.feud = null;
+    }
+    return;
+  }
+  const prev = s.star.feud;
+  const chapter = story.chapter;
+  s.star.feud = {
+    opponentId: oppId,
+    heat: story.heat,
+    week: CHAPTERS.indexOf(chapter) + 1,
+    totalWeeks: 6,
+    phase: feudPhaseFor(chapter),
+    history: prev?.opponentId === oppId ? [...prev.history, chapter].slice(-8) : [chapter],
+    anchor: prev?.opponentId === oppId ? prev.anchor : s.year * 400 + s.month * 32 + s.day,
+  };
+}
+
+export function openPlayerProgram(s: GameSave, opponentId: string, line: string, rng: () => number) {
+  ensureStories(s);
+  if (s.mode !== "superstar" || !s.playerId) return null;
+  const you = s.wrestlers[s.playerId];
+  const opp = s.wrestlers[opponentId];
+  if (!you || !opp || you.dead || you.retired || opp.dead || opp.retired) return null;
+  const existing = (s.stories ?? []).find(
+    (story) => !story.ended && involved(s, story) && (story.sideA.includes(opponentId) || story.sideB.includes(opponentId)),
+  );
+  if (existing) return existing;
+  const promoId = you.contract?.promotionId || s.companyId;
+  const promo = promoId ? s.promotions[promoId] : null;
+  if (!promo || promo.size === "school") return null;
+  return openStory(s, rng, {
+    promotionId: promo.id,
+    kind: "personal",
+    name: `${you.ringName} and ${opp.ringName}`,
+    premise: line || `${opp.ringName} took something from ${you.ringName}. The building noticed.`,
+    stakes: "The next meeting decides who the locker room believes.",
+    question: `Does ${you.ringName} answer ${opp.ringName}?`,
+    sideA: [you.id],
+    sideB: [opp.id],
+    heat: 56,
+  });
+}
+
+export function noteStoryNight(
+  s: GameSave,
+  input: {
+    opponentId: string | null;
+    quality: number;
+    won: boolean;
+    draw: boolean;
+    promo: boolean;
+  },
+) {
+  const story = playerStory(s);
+  const you = s.playerId ? s.wrestlers[s.playerId] : null;
+  if (!story || !you || !input.opponentId) return "";
+  const rivalId = storyOpponentId(s, story);
+  if (rivalId !== input.opponentId) return "";
+  const opp = s.wrestlers[input.opponentId];
+  if (!opp) return "";
+  const weekKey = `worked-${s.year}-${s.week}`;
+  if (story.cooldowns[weekKey]) return story.facts.at(-1)?.text ?? "";
+  const chapter = story.chapter;
+  let text = "";
+  if (chapter === "aftermath") {
+    text = `The building still knows what ${you.ringName} and ${opp.ringName} did.`;
+  } else if (chapter === "blowoff" && input.promo) {
+    text = `${you.ringName} and ${opp.ringName} went face to face. The building still wants the match.`;
+  } else if (chapter === "blowoff") {
+    text = input.won
+      ? `${you.ringName} settled it with ${opp.ringName}.`
+      : input.draw
+        ? `${you.ringName} and ${opp.ringName} left without a winner. The building still wants one.`
+        : `${opp.ringName} settled it. ${you.ringName} has to live with the finish.`;
+  } else if (input.promo) {
+    text =
+      chapter === "go-home"
+        ? `${you.ringName} and ${opp.ringName} went face to face. The next meeting has to settle it.`
+        : `${you.ringName} took the mic on ${opp.ringName}. Nothing settled.`;
+  } else if (input.draw) {
+    text = `${you.ringName} and ${opp.ringName} went to a draw. ${story.question}`;
+  } else if (input.won) {
+    text =
+      chapter === "build"
+        ? `${you.ringName} took a step. ${opp.ringName} is still the problem.`
+        : `${you.ringName} got the better of ${opp.ringName}. The building is not done with them.`;
+  } else {
+    text =
+      chapter === "spark" || chapter === "build"
+        ? `${opp.ringName} beat ${you.ringName}. The chase got longer.`
+        : `${opp.ringName} beat ${you.ringName}. ${you.ringName} has to answer.`;
+  }
+  writeFact(s, story, `night-${chapter}`, text);
+  story.cooldowns[weekKey] = stamp(s);
+  if (input.quality >= 70) story.heat = clamp(story.heat + 6, 0, 100);
+  else if (input.quality < 45) story.heat = clamp(story.heat - 3, 0, 100);
+  if (!input.promo && !input.won && !input.draw && (chapter === "spark" || chapter === "build")) {
+    story.heat = clamp(story.heat + 4, 0, 100);
+  }
+  story.kayfabe = input.won ? `${you.ringName} is ahead tonight.` : input.draw ? "Nobody left with it." : `${opp.ringName} is ahead.`;
+  if (chapter === "aftermath") {
+    story.ended = true;
+    story.endNote = `${story.name} is over. ${text}`;
+    story.pendingAsk = null;
+    syncPlayerProgram(s);
+    return text;
+  }
+  if (chapter === "blowoff" && input.promo) {
+    syncPlayerProgram(s);
+    return text;
+  }
+  story.chapter = nextChapter(story);
+  if (story.chapter === "go-home") story.question = `Who leaves with it, ${you.ringName} or ${opp.ringName}?`;
+  if (story.chapter === "blowoff") story.question = `Who settles it, ${you.ringName} or ${opp.ringName}?`;
+  if (story.chapter === "aftermath") story.question = `What does the loser do next?`;
+  syncPlayerProgram(s);
+  return text;
+}
+
 function note(s: GameSave, rng: () => number, headline: string, body: string, kind: "rumor" | "title" | "business" = "rumor") {
   s.news.unshift({
     id: uid("news", rng),
@@ -859,6 +1051,7 @@ function advanceStory(s: GameSave, story: StoryFile, rng: () => number) {
 function offerAsk(s: GameSave, story: StoryFile) {
   if (s.mode !== "superstar" || story.ended || story.pendingAsk) return;
   if (!involved(s, story)) return;
+  if (story.chapter === "spark" && story.facts.length <= 1) return;
   if ((s.stories ?? []).some((row) => row.pendingAsk && row.id !== story.id && !row.ended)) return;
   const you = s.playerId;
   const otherId = story.sideA.includes(you) ? story.sideB[0] : story.sideA[0];
@@ -975,7 +1168,18 @@ export function tickStories(s: GameSave, rng: () => number) {
       story.pendingAsk = null;
       continue;
     }
-    if (weekly) advanceStory(s, story, rng);
+    if (weekly && story.playerInvolved) {
+      story.weeksQuiet += 1;
+      if (story.weeksQuiet >= 2) {
+        story.freshness = clamp(story.freshness - 5, 0, 100);
+        story.heat = clamp(story.heat - 3, 0, 100);
+      }
+      if (story.weeksQuiet >= 6) {
+        story.ended = true;
+        story.endNote = `${story.name} went quiet. The building moved on.`;
+        story.pendingAsk = null;
+      }
+    } else if (weekly) advanceStory(s, story, rng);
     else if (story.lastAdvanceWeek !== s.week || story.lastAdvanceYear !== s.year) {
       story.weeksQuiet += 1;
       if (story.weeksQuiet >= 3) {

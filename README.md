@@ -60,6 +60,6 @@ The bout runs on the booked minute clock, not a four-act checklist. On top, unde
 
 Live the Life matches are called spots. On top you set up, hit the hot payoff, or feed. Underneath you bump, sell, look for hope, or fire up. The booker still decides the finish. Run the City matches are unchanged.
 
-A new career opens with a how-I-started story from the life you picked. An indie night is the drive, the building, the locker room, gorilla, the match, the merch table, and the envelope. Weekdays book less often. Stay home too long and the towns forget you.
+A new career opens with a how-I-started story from the life you picked. The open program drives the week: the office books the chapter, the locker room says what tonight is for, and the match answers it. A loss can still move the chase. The blowoff leaves an aftermath. An indie night is the drive, the building, the locker room, gorilla, the match, the merch table, and the envelope. Weekdays book less often. Stay home too long and the towns forget you.
 
 Check for updates on the title screen or the Live the Life file. The checker reads `version.json` on GitHub and links the APK when a newer build is out.

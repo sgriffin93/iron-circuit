@@ -482,6 +482,7 @@ export function StarCallScreen({ match, you, opp }: { match: MatchState; you: Wr
           {promo ? <CompanyLogo promoId={promo.id} name={promo.shortName} size={28} /> : null}
           <p className="min-w-0 flex-1 truncate text-xs uppercase tracking-widest text-subtle">{match.showName}</p>
         </div>
+        {call.storyLine ? <p className="mt-1 text-xs text-belt">{call.storyLine}</p> : null}
         <div className="mt-2 flex gap-1 overflow-x-auto">
           {[showTier(call), slotBadge(call.cardSlot), stipBadge(call.starStip)].map((pill) => (
             <span key={pill} className="shrink-0 rounded-sm border border-border bg-surface px-1.5 py-0.5 text-[10px] uppercase tracking-widest text-fg">

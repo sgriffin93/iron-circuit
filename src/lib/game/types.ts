@@ -1264,6 +1264,8 @@ export interface CallBeat {
 export interface LiveCall {
   mode: "rehearsed" | "called" | "hole";
   roomLine: string;
+  /** Open story chapter for tonight, when the match is the program. */
+  storyLine?: string;
   pbp: string;
   color: string | null;
   voiceId: string;

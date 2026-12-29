@@ -1,5 +1,6 @@
 import { weekdayOf } from "./booking-data.ts";
 import { clamp, irand } from "./rng.ts";
+import { chapterJob, playerStory, storyOpponentId } from "./stories.ts";
 import type { GameSave, Promotion, StarNight, VenueLook, Wrestler } from "./types";
 
 const HALLS: Record<string, { town: string; hall: string; venue: VenueLook }> = {
@@ -69,6 +70,15 @@ export function bookingChance(s: GameSave, quiet: number) {
 
 function talkFor(s: GameSave, promo: Promotion, opp: Wrestler | null) {
   const booker = promo.bookerName || promo.ownerName || "The promoter";
+  const story = playerStory(s);
+  const rivalId = story ? storyOpponentId(s, story) : null;
+  const rival = rivalId ? s.wrestlers[rivalId] : null;
+  if (opp && story && rivalId === opp.id) {
+    return { who: opp.ringName, line: `${chapterJob(story.chapter)} ${story.question}` };
+  }
+  if (opp && story && rival) {
+    return { who: booker, line: `${opp.ringName} tonight. ${rival.ringName} is still the story. ${chapterJob(story.chapter)}` };
+  }
   if (opp && (s.star?.boys ?? 0) >= 18) {
     return { who: opp.ringName, line: `${opp.ringName} has the corner. Keep it tight. The boys are watching the finish.` };
   }

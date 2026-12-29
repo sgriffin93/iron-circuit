@@ -1,7 +1,7 @@
 import { COMPANY_OWNERS, daysInMonth, weekdayOf } from "./booking-data";
 import { isDevelopmentalPromo, openHandshake, stampContract } from "./contracts";
 import { tickPress } from "./press";
-import { tickStories } from "./stories";
+import { noteStoryNight, openPlayerProgram, playerStory, storyOpponentId, storyTonight, syncPlayerProgram, tickStories } from "./stories";
 import { recordStarPair, starCrowdLine, tickLegacy } from "./legacy";
 import { startMatch, matchRatingLabel } from "./combat";
 import { FINISHERS, PROMOTION_DEFS, SIGNATURES } from "./data";
@@ -453,7 +453,7 @@ function stampTentpole(s: GameSave, promo: Promotion, you: Wrestler, date: Retur
     if (rival && !rival.dead && !rival.retired && rival.id !== you.id) {
       date.opponent = rival;
       if (date.ask === "talk") date.ask = "go-over";
-      if (feud && (feud.phase === "blowoff" || feud.heat >= 75)) {
+      if (feud && feud.phase === "blowoff") {
         date.blowoff = true;
         date.minutes = Math.max(15, date.minutes + 4);
         line += `Blowoff. ${rival.ringName}. `;
@@ -497,7 +497,7 @@ function stampTentpole(s: GameSave, promo: Promotion, you: Wrestler, date: Retur
 }
 
 function makeBooking(s: GameSave, promo: Promotion, you: Wrestler, rng: () => number, assigned: boolean, forced?: Wrestler | null): StarBooking {
-  const school = promo.size === "school" || s.phase === "school";
+  const school = s.phase === "school";
   let pool = opponents(s, promo, you);
   if (!forced && school && pool.length > 6) {
     const near = pool.filter((w) => Math.abs(w.popularity - you.popularity) <= 18);
@@ -511,15 +511,25 @@ function makeBooking(s: GameSave, promo: Promotion, you: Wrestler, rng: () => nu
   }
   const rival = forced ? null : factionRival(s, promo, you);
   const star = starOf(s);
+  if (!forced && star.feud) {
+    const program = s.wrestlers[star.feud.opponentId];
+    if (program && !program.dead && !program.retired && program.id !== you.id && !pool.some((row) => row.id === program.id)) {
+      pool = [program, ...pool];
+    }
+  }
   const leaving = (you.contract.monthsRemaining ?? 0) === 1 && Boolean(star.nextDeal && star.nextDeal.promotionId !== promo.id);
   const date = starDate(promo, you, forced ? [forced] : pool, rng, school, forced, star.feud, rival, pool, leaving);
   const pole = stampTentpole(s, promo, you, date, Boolean(forced));
   const names =
   school ? (weekdayOf(s.year, s.month, s.day) === 6 ? ["Saturday class", "Open mat"] : ["Open mat", "Class"]) : date.showKind === "event" ? [`${promo.shortName} — the big building`, promo.shortName] : ["House show", promo.shortName];
   const booker = promo.bookerName || "The booker";
-  const note = forced ?
+  const booked = forced ?
   `You pitched ${forced.ringName}. ${booker} took the name. The finish is still theirs. ${date.note}` :
   date.note;
+  const story = school ? null : playerStory(s);
+  const storyOpp = story ? storyOpponentId(s, story) : null;
+  const tonight = story ? storyTonight(s) : "";
+  const note = tonight && storyOpp && date.opponent?.id !== storyOpp ? `${tonight} ${booked}` : booked;
   let payday = school ? irand(rng, 0, 25) : Math.round((40 + promo.prestige * 1.6 + you.popularity * 2) * (assigned ? 1 : 0.7)) + (date.blowoff ? date.heat : 0);
   if (!school && date.cardSlot === "main-event") payday = Math.round(payday * 1.4);
   if (pole && !school) payday = Math.round(payday * pole.payMultiplier);
@@ -777,8 +787,9 @@ export function createSuperstarGame(draft: StarDraft, seed = freshSeed()): GameS
     gymCity: gym.city,
     parentRingName: parent?.ringName ?? null,
   });
-  ensureBooking(s, rngFor(s, 4));
   tickStories(s, rngFor(s, 11));
+  syncPlayerProgram(s);
+  ensureBooking(s, rngFor(s, 4));
   return s;
 }
 
@@ -1225,12 +1236,15 @@ function lockFeud(s: GameSave, opponentId: string, line: string) {
     anchor: dayStamp(s)
   };
   star.feud = feud;
+  openPlayerProgram(s, opponentId, line, rngFor(s, 41));
+  syncPlayerProgram(s);
   return true;
 }
 
 function tickFeud(s: GameSave) {
   const feud = starOf(s).feud;
   if (!feud) return;
+  if (feud.totalWeeks === 6) return;
   const today = dayStamp(s);
   while (feud.week < feud.totalWeeks && today - feud.anchor >= 7) {
     feud.week += 1;
@@ -1491,6 +1505,8 @@ export function starMorning(s: GameSave) {
   }
   s.week = Math.floor(((s.month - 1) * 28 + s.day - 1) / 7) + 1;
   tickFeud(s);
+  tickStories(s, rngFor(s, 11));
+  syncPlayerProgram(s);
   if ((you.injuredWeeks ?? 0) > 0) you.injuredWeeks = Math.max(0, (you.injuredWeeks ?? 1) - 1);
   if ((you.injuredWeeks ?? 0) === 0) you.hurtPart = undefined;
   you.condition = clamp(you.condition + (star.trainedToday ? 2 : 6), 12, 100);
@@ -1521,7 +1537,6 @@ export function starMorning(s: GameSave) {
   if ((star.leakBoost ?? 0) > 0) star.leakBoost = (star.leakBoost ?? 0) - 1;
   tickPress(s, rng);
   tickLegacy(s);
-  tickStories(s, rng);
 }
 
 export function lineChoices(s: GameSave, promoId: string, wanted: StarLine): StarLine[] {
@@ -2318,6 +2333,10 @@ export function finishStarPromo(s: GameSave) {
     }
     if (!star.feud && quality >= 72) lockFeud(s, opp.id, "The town stayed with the mic.");
   }
+  const promoFact = opp
+    ? noteStoryNight(s, { opponentId: opp.id, quality, won: false, draw: false, promo: true })
+    : "";
+  syncPlayerProgram(s);
   const agent = voice(
     s,
     match.promotionId,
@@ -2342,6 +2361,7 @@ export function finishStarPromo(s: GameSave) {
   if (live.button === "brawl") officeLine = `You turned a promo into a pull-apart. ${officeLine}`;
   if (live.boysDelta >= 4) officeLine = `The boys heard the no-sell. ${officeLine}`;
   if (promo) officeLine = `${officeLine} ${productVerdict(promo, quality)}`;
+  if (promoFact) officeLine = `${promoFact} ${officeLine}`;
   const debrief = {
     rating: matchRatingLabel(quality),
     quality,
@@ -2474,13 +2494,18 @@ export function finishStarMatch(s: GameSave) {
   const life = lifeOf(s);
   const promo = s.promotions[match.promotionId];
   const kind = booking?.showKind ?? (promo && (promo.size === "national" || promo.size === "global") ? "tv" : "house");
+  const story = playerStory(s);
+  const storyOpp = storyOpponentId(s, story);
   const blowoff = Boolean(
-    star.feud &&
     opp &&
-    opp.id === star.feud.opponentId &&
     booking?.kind !== "promo" &&
     booking?.ask !== "talk" &&
-    (star.feud.phase === "blowoff" || booking?.blowoff)
+    (
+      (star.feud &&
+        opp.id === star.feud.opponentId &&
+        (star.feud.phase === "blowoff" || booking?.blowoff)) ||
+      (story && story.chapter === "blowoff" && storyOpp === opp.id)
+    )
   );
   if (blowoff && star.feud) match.quality = clamp(match.quality + star.feud.heat, 10, 99);
   const finishCall = match.call?.finishCall || "";
@@ -2657,6 +2682,21 @@ export function finishStarMatch(s: GameSave) {
     const wrote = overwriteLine(s, promo, kind, hitFinish);
     if (wrote) officeLine = `${officeLine} ${wrote}`;
   }
+  const stolenTvEarly = Boolean(bookedJob && won && kind === "tv" && life !== "school" && match.stipulation !== "spar");
+  if (!blowoff && opp && life !== "school" && match.stipulation !== "spar" && (match.quality >= 72 || stolenTvEarly)) {
+    lockFeud(s, opp.id, stolenTvEarly && match.quality < 72 ? "You took the finish on television." : "The town stayed with it.");
+  }
+  const matchFact = opp
+    ? noteStoryNight(s, {
+        opponentId: opp.id,
+        quality: match.quality,
+        won,
+        draw,
+        promo: false,
+      })
+    : "";
+  if (matchFact) officeLine = `${matchFact} ${officeLine}`;
+  syncPlayerProgram(s);
   const loose = life === "indie" || !you.contract.promotionId || you.contract.kind === "handshake";
   if (booking?.scouts && match.quality >= 72 && loose) {
     officeLine = `Scouts from the big offices were in the bleachers taking notes. ${officeLine}`;
@@ -2691,19 +2731,22 @@ export function finishStarMatch(s: GameSave) {
   s.dayPhase = "pm";
   s.match = null;
   if (star.trust < 18 && you.contract.exclusive) releaseToRoad(s, "The office got tired of the finishes.");
-  const stolenTv = Boolean(bookedJob && won && kind === "tv" && life !== "school" && match.stipulation !== "spar");
-  const opened =
-  !blowoff && opp && life !== "school" && match.stipulation !== "spar" && (match.quality >= 72 || stolenTv) ?
-  lockFeud(s, opp.id, stolenTv && match.quality < 72 ? "You took the finish on television." : "The town stayed with it.") :
-  false;
+  const stolenTv = stolenTvEarly;
+  const opened = Boolean(!blowoff && star.feud && opp && star.feud.opponentId === opp.id);
+  const after = playerStory(s);
   const program = blowoff ?
+  after?.chapter === "aftermath" ?
+  " Blowoff. The loser answers next." :
   " Blowoff's done." :
+  opened && matchFact ?
+  " The building is still on them." :
   opened ?
   stolenTv && match.quality < 72 ?
   " You took the finish on television. It's a program now." :
   " The town stayed with it. They kept the two of you together." :
   "";
-  if (blowoff) star.feud = null;
+  if (blowoff && !playerStory(s)) star.feud = null;
+  else syncPlayerProgram(s);
   note(s, `${promo?.shortName ?? "The town"}: ${you.ringName} / ${debrief.opponent}`, `${debrief.rating}. ${office.name}: ${officeLine}${program}`);
   recordStarPair(s, rngFor(s, 28), match.promotionId, you.id, opp?.id, match.quality, won);
 }

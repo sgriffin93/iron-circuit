@@ -3,7 +3,17 @@ import test from "node:test";
 import { advanceDay } from "./booking.ts";
 import { mulberry32 } from "./rng.ts";
 import { createSuperstarGame, starMorning } from "./superstar.ts";
-import { chooseStory, noteProductChange, openStories, openTitleStory, tickStories } from "./stories.ts";
+import {
+  chooseStory,
+  noteProductChange,
+  noteStoryNight,
+  openPlayerProgram,
+  openStories,
+  openTitleStory,
+  playerStory,
+  syncPlayerProgram,
+  tickStories,
+} from "./stories.ts";
 import type { GameSave } from "./types.ts";
 import { createBookerGame } from "./world.ts";
 
@@ -131,6 +141,97 @@ test("Live the Life mornings move the player's stories", () => {
   const mine = (s.stories ?? []).filter((story) => !story.ended && (story.playerInvolved || story.promotionId === home));
   assert.ok(mine.length > 0, "a week of mornings should put a story on the player's board");
   assert.ok(mine.some((story) => story.kind === "face" || story.kind === "heel" || story.kind === "personal"));
+});
+
+function indieStar(seed = 41) {
+  const s = createSuperstarGame(
+    {
+      name: "Alex Crowe",
+      ringName: "Pretty Lane",
+      hometown: "Dayton, OH",
+      gender: "man",
+      age: 22,
+      alignment: "face",
+      style: "highflyer",
+      gimmick: "The kid who sells",
+      finisher: "The Cut",
+      signature: "The Shine",
+      finisherMove: "cutter",
+      signatureMove: "dropkick",
+      portraitId: "you-m-01",
+      heightIn: 70,
+      weightLb: 185,
+      backgroundId: "no-name",
+      gymId: "iva-catch",
+      parentId: null,
+      askDraft: false,
+    },
+    seed,
+  );
+  const you = s.wrestlers[s.playerId]!;
+  s.phase = "indie";
+  s.companyId = "frontier";
+  you.contract.promotionId = "frontier";
+  if (!s.promotions.frontier!.rosterIds.includes(you.id)) s.promotions.frontier!.rosterIds.push(you.id);
+  for (const story of s.stories ?? []) {
+    if (story.promotionId === "frontier") story.ended = true;
+  }
+  const opp = s.promotions.frontier!.rosterIds
+    .map((id) => s.wrestlers[id]!)
+    .find((row) => row.id !== you.id && row.gender === you.gender && !row.dead && !row.retired && (row.injuredWeeks ?? 0) <= 0);
+  return { s, you, opp: opp! };
+}
+
+test("a player story waits for the night instead of the weekly clock", () => {
+  const { s, opp } = indieStar(41);
+  const opened = openPlayerProgram(s, opp.id, "The town stayed with it.", mulberry32(8));
+  assert.ok(opened, "the program should open a player story");
+  const story = playerStory(s);
+  assert.ok(story);
+  assert.equal(story!.chapter, "spark");
+  s.day = 1;
+  tickStories(s, mulberry32(8));
+  assert.equal(playerStory(s)?.chapter, "spark");
+  syncPlayerProgram(s);
+  assert.equal(s.star?.feud?.opponentId, opp.id);
+  assert.equal(s.star?.feud?.phase, "spark");
+});
+
+test("working the story opponent moves the chapter and a blowoff leaves an aftermath", () => {
+  const { s, you, opp } = indieStar(43);
+  openPlayerProgram(s, opp.id, "The town stayed with it.", mulberry32(9));
+  const first = noteStoryNight(s, { opponentId: opp.id, quality: 74, won: false, draw: false, promo: false });
+  assert.match(first, /chase got longer|beat/);
+  assert.equal(playerStory(s)?.chapter, "build");
+  const story = playerStory(s)!;
+  story.chapter = "blowoff";
+  story.cooldowns = {};
+  s.week += 1;
+  const settled = noteStoryNight(s, { opponentId: opp.id, quality: 80, won: true, draw: false, promo: false });
+  assert.match(settled, new RegExp(`${you.ringName} settled it`));
+  assert.equal(playerStory(s)?.chapter, "aftermath");
+  story.cooldowns = {};
+  s.week += 1;
+  noteStoryNight(s, { opponentId: opp.id, quality: 70, won: false, draw: false, promo: true });
+  assert.equal(playerStory(s), null);
+  assert.equal(s.star?.feud, null);
+});
+
+test("an office story still moves on the weekly clock", () => {
+  const s = game(29);
+  const title = Object.values(s.titles).find((row) => row.promotionId === "wwa" && row.division === "singles");
+  assert.ok(title?.holderId);
+  const previous = title!.holderId;
+  const next = s.promotions.wwa!.rosterIds.find((id) => id !== previous && s.wrestlers[id]?.gender === "man");
+  title!.holderId = next!;
+  const story = openTitleStory(s, title!, previous, null, mulberry32(6));
+  assert.ok(story);
+  assert.equal(story!.chapter, "spark");
+  s.day = 1;
+  tickStories(s, mulberry32(6));
+  const moved = (s.stories ?? []).find((row) => row.id === story!.id);
+  assert.ok(moved);
+  assert.notEqual(moved!.chapter, "spark");
 });
 
 test("five years of the circuit keep stories, titles, and brand changes alive", () => {

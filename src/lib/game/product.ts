@@ -630,15 +630,23 @@ export function starDate(
     if (phase === "go-home") {
       opponent = rival;
       talk = true;
-      program = `Go-home. You and ${rival.ringName}. Face to face.`;
+      program = `Go-home. You and ${rival.ringName}. Face to face. The match is next.`;
     } else if (phase === "blowoff") {
       opponent = rival;
       blowoff = true;
-      program = `Blowoff. ${rival.ringName}. They added time.`;
-    } else if (rng() < 0.5) {
+      program = `Blowoff. ${rival.ringName}. Settle it. The building came for this.`;
+    } else if (phase === "spark") {
       opponent = rival;
-      talk = true;
-      program = `You're on the stick about ${rival.ringName}. The match is not tonight.`;
+      talk = rng() < 0.4;
+      program = talk
+        ? `First meeting. You and ${rival.ringName} on the stick. Don't settle it tonight.`
+        : `First meeting. ${rival.ringName}. Don't settle it tonight.`;
+    } else if (rng() < 0.68) {
+      opponent = rival;
+      talk = rng() < 0.32;
+      program = talk
+        ? `The chase. You're on the stick about ${rival.ringName}.`
+        : `The chase. ${rival.ringName}. A loss can still move this.`;
     } else {
       const foil = lowerCard(you, pool, rival.id, rng);
       opponent = foil ?? rival;
