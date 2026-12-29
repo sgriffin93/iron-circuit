@@ -1,5 +1,5 @@
 {
-  "version": "1.3.0",
-  "notes": "Live the Life cards have art and more room in the hand. Card packs, credits, and karma are in.",
+  "version": "1.5.0",
+  "notes": "Live the Life matches are called spots, not a card hand. New careers open with a how-I-started story from the life you picked. Ring names now sound like wrestling names.",
   "apk": "https://github.com/sgriffin93/iron-circuit/raw/main/iron-circuit-debug.apk"
 }
